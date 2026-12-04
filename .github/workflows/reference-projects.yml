@@ -18,12 +18,22 @@ jobs:
     steps:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@ebe6ce17bd948d52850fb1a600e07a1ddbee7062
         with:
-          host: 9eb07ce8f21f96a9a160d382ac6280b9fa0fbcbe
+          host: 62d226921c9d787b9f97a96f5a61b4ef813a8989
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - run: node scripts/external-tool.mjs --provision
+      - run: node scripts/materialize-reference-project.mjs laravel examples/planner-laravel
       - run: node scripts/test-reference-projects.mjs --static
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Validate standalone models and bindings with the pinned CLI
+        env:
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          cargo build --locked -p lekalo-cli --bin lekalo
+          node scripts/test-reference-model.mjs
+          node scripts/test-reference-contract.mjs
   http-postgres:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -32,11 +42,12 @@ jobs:
     steps:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@ebe6ce17bd948d52850fb1a600e07a1ddbee7062
         with:
-          host: 9eb07ce8f21f96a9a160d382ac6280b9fa0fbcbe
+          host: 62d226921c9d787b9f97a96f5a61b4ef813a8989
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - run: node scripts/external-tool.mjs --provision
+      - run: node scripts/materialize-reference-project.mjs laravel examples/planner-laravel
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
@@ -44,6 +55,7 @@ jobs:
       - name: Provision exact application dependencies before verification
         run: |
           npm ci --ignore-scripts --no-audit --no-fund --prefix examples/planner-node
+          composer validate --check-lock --no-check-publish --working-dir examples/planner-laravel
           composer install --no-interaction --prefer-dist --no-scripts --working-dir examples/planner-laravel
       - name: Start the isolated PostgreSQL and HTTP applications
         run: docker compose -p lekalo-reference-109 -f examples/compose.yaml up -d --build

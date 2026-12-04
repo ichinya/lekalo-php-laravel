@@ -32,7 +32,7 @@ try {
     const declaration = {
       schemaVersion: 'lekalo/contracted-declaration/v0.4.0',
       adapter: { id: manifest.adapter.id, version: manifest.adapter.version, digest: null },
-      project: 'planner', revision: sha(readFileSync(join(root, 'examples/reference-projects.lock.json'))),
+      project: 'planner', revision: sha(readFileSync(join(output, 'reference-revision.json'))),
       symbols: operations.map((d) => ({ id: d.id, kind: d.kind, source: { path: source, line: 1 }, fingerprint: sha(bytes),
         signature: { inputs: (d.input ?? []).map((f) => ({ name: f.name, type: type(f.type), required: f.required ?? true })), output: d.kind === 'query' ? type(d.returns) : null, reads: d.reads ?? [] },
         effects: (d.effects ?? []).map((id) => { const effect = definitions.find((e) => e.id === id); return { kind: effect.operation, subject: effect.entity }; }),
