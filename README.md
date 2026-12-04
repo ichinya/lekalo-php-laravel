@@ -6,6 +6,8 @@ Framework-пакет Laravel для [Lekalo](https://github.com/ichinya/lekalo),
 - интеграции Laramago и Laratesto (Mago + Laravel-пресеты, Testo + Laravel-окружение);
 - библиотечный пакет с manifest и схемами — собственный демон не требуется.
 
+Эталонное приложение использует Laravel Router и Query Builder с PostgreSQL. Его исходники и зависимости Composer поддерживаются здесь. [Laravel planner](examples/planner-laravel)
+
 ## Переносимые правила
 
 В конфигурации компонента укажите `rules: [gh/ichinya/lekalo-php-laravel]`. Публичный пакет версии 0.3.0 поставляет `contracts/http.json`. Правило `health-route` требует маршрут `GET /health` и проверяет все записи списка. Каждая запись содержит HTTP-метод в верхнем регистре и путь от корня без пробельных символов. Другой runtime может применять те же правила, если он выдаёт факты `http.routes/v1` вида `{"routes":[{"method":"GET","path":"/health"}]}`. Новая версия пакета проверяется при явном обновлении пина через `lekalo runtime lock`.
