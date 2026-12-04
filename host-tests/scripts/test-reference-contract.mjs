@@ -21,7 +21,7 @@ const call = (command, args, cwd, expected = 0) => {
   assert.equal(result.status, expected, `${args.join(' ')}\n${result.stdout}\n${result.stderr}`);
   return JSON.parse(result.stdout || result.stderr);
 };
-const home = realpathSync(mkdtempSync(join(tmpdir(), 'lekalo-reference-contract-')));
+const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'lekalo-reference-contract-')));
 try {
   for (const target of ['node', 'laravel']) {
     const output = join(home, target);

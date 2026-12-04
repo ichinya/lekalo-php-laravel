@@ -14,7 +14,7 @@ const call = (command, args, expected = 0, cwd = root) => {
   assert.equal(result.status, expected, `${command}: ${result.stdout}\n${result.stderr}`);
   return result.stdout;
 };
-const home = realpathSync(mkdtempSync(join(tmpdir(), 'lekalo-reference-export-')));
+const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'lekalo-reference-export-')));
 try {
   const ir = [];
   for (const target of ['node', 'laravel', 'brownfield']) {

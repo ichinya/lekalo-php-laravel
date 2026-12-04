@@ -27,6 +27,7 @@ jobs:
       - run: node scripts/test-reference-projects.mjs --static
       - uses: dtolnay/rust-toolchain@stable
       - name: Validate standalone models and bindings with the pinned CLI
+        shell: bash
         env:
           CARGO_INCREMENTAL: '0'
           CARGO_PROFILE_DEV_DEBUG: '0'

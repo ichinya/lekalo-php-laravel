@@ -38,7 +38,7 @@ const receipt = readFileSync(join(laravel, 'reference-revision.json'));
 const candidate = join(root, 'tests/external/lekalo-php-laravel');
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: candidate, encoding: 'utf8' }).trim();
 assert.deepEqual(JSON.parse(receipt).sourcePackage, { id: 'lekalo-php-laravel', commit });
-const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'reference-source-')));
+const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'reference-source-')));
 try {
   const clean = join(scratch, 'laravel');
   execFileSync(process.execPath, [join(root, 'scripts/materialize-reference-project.mjs'), 'laravel', clean]);
