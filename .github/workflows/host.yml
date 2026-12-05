@@ -105,9 +105,22 @@ jobs:
         timeout-minutes: 15
         run: composer install --no-interaction --prefer-dist --no-scripts --working-dir tests/fixtures/php-laravel/planner
       - name: Check the candidate lint collector against the host evidence contract
+        id: collector
         env:
           LEKALO_AJV_NODE_PATH: ${{ runner.temp }}/lekalo-ajv-8.20.0/node_modules
         run: node scripts/test-ai-lint-adapter.mjs
+      - name: Report PHP startup failures on macOS
+        if: failure() && runner.os == 'macOS' && steps.collector.outcome == 'failure'
+        run: |
+          php -v
+          otool -L "$(command -v php)"
+          # ReportCrash writes the header and payload as separate JSON values.
+          for directory in "$HOME/Library/Logs/DiagnosticReports" /Library/Logs/DiagnosticReports; do
+            if [[ -d "$directory" ]]; then
+              find "$directory" -name 'php-*.ips' -mmin -10 -exec \
+                jq -s '.[-1] | {procName, exception, termination, asi}' {} \;
+            fi
+          done
       - name: Run the task-links pilot gates (issue #52)
         env:
           LEKALO_AJV_NODE_PATH: ${{ runner.temp }}/lekalo-ajv-8.20.0/node_modules
