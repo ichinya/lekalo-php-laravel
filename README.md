@@ -54,6 +54,12 @@ scripts/version-matrix.sh         # сюита на php 8.0…8.6 через doc
 
 В `compat/adapter.php` хранится совместимый артефакт для пользователей target-протокола. Команда сборки выше воспроизводит его байты.
 
+На macOS старый хост копирует `php` во временный каталог перед запуском адаптера.
+Для этого режима нужен переносимый PHP CLI в `PATH`. Сборка Homebrew с зависимостями
+относительно `@loader_path` теряет доступ к ним при копировании. В CI на Apple
+Silicon используется сборка `common` PHP 8.3.37 с проверкой SHA-256.
+[Сборки StaticPHP](https://static-php.dev/en/guide/prebuilt-binaries.html)
+
 Помимо переносимых правил, пакет поставляет валидатор legacy-входов
 `lekalo/operations` и `lekalo/routes`, которые используются до генерации.
 Установите его командой `cargo install --locked --path crates/attachments`
