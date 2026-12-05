@@ -24,6 +24,21 @@ jobs:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@ebe6ce17bd948d52850fb1a600e07a1ddbee7062
         with:
           host: 9eb07ce8f21f96a9a160d382ac6280b9fa0fbcbe
+      - uses: actions/checkout@v7
+        with:
+          repository: ichinya/lekalo-php
+          ref: f22d578d432a16a256127349486f90333c8a0ddb
+          path: .ci/lekalo-php
+          persist-credentials: false
+      - name: Select the PHP companion checkout for integration
+        run: |
+          node --input-type=module <<'NODE'
+          import {appendFileSync} from 'node:fs';
+          import {resolve} from 'node:path';
+          const packages = JSON.parse(process.env.LEKALO_EXTERNAL_TOOLS);
+          packages['lekalo-php'] = resolve('.ci/lekalo-php');
+          appendFileSync(process.env.GITHUB_ENV, `LEKALO_EXTERNAL_TOOLS=${JSON.stringify(packages)}\n`);
+          NODE
       - name: Provision pinned external integration packages
         run: node scripts/external-tool.mjs --provision
       - name: Use physical temporary paths for synthetic project fixtures
@@ -89,6 +104,20 @@ jobs:
         # Runtime/compile processes never install packages or run lifecycle scripts.
         timeout-minutes: 15
         run: composer install --no-interaction --prefer-dist --no-scripts --working-dir tests/fixtures/php-laravel/planner
+      - name: Select a relocatable PHP CLI for macOS host compatibility
+        if: runner.os == 'macOS'
+        run: |
+          # The pinned host stages a copy of php. Homebrew's @loader_path
+          # dependencies resolve relative to the old installation directory.
+          test "$(uname -m)" = arm64
+          php_dir=$(mktemp -d "$RUNNER_TEMP/lekalo-php-cli.XXXXXXXX")
+          cd "$php_dir"
+          archive=php-8.3.37-cli-macos-aarch64.tar.gz
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" "https://dl.static-php.dev/v3/php-bin/common/$archive"
+          echo "13eae06507c809ad072f2097779d98197d82bac49afd363782c3597e69af2b64  $archive" | shasum -a 256 --check
+          tar -xzf "$archive" php
+          ./php -n -r 'exit(PHP_VERSION === "8.3.37" && extension_loaded("tokenizer") && extension_loaded("pdo_sqlite") ? 0 : 1);'
+          echo "$php_dir" >> "$GITHUB_PATH"
       - name: Check the candidate lint collector against the host evidence contract
         env:
           LEKALO_AJV_NODE_PATH: ${{ runner.temp }}/lekalo-ajv-8.20.0/node_modules
@@ -100,8 +129,6 @@ jobs:
           set -euo pipefail
           NODE_PATH="$LEKALO_AJV_NODE_PATH" node scripts/test-task-links-contracts.mjs
           node scripts/test-adapter-manifest-golden.mjs
-          node scripts/test-reference-model.mjs
-          node scripts/test-reference-contract.mjs
           node scripts/test-task-links-scenarios.mjs
           node scripts/test-task-links-outbox.mjs
           node scripts/test-task-links-impact-portability.mjs

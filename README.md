@@ -6,9 +6,11 @@ Framework-пакет Laravel для [Lekalo](https://github.com/ichinya/lekalo),
 - интеграции Laramago и Laratesto (Mago + Laravel-пресеты, Testo + Laravel-окружение);
 - библиотечный пакет с manifest и схемами — собственный демон не требуется.
 
+Эталонное приложение использует Laravel Router и Query Builder с PostgreSQL. Его исходники и зависимости Composer поддерживаются здесь. [Laravel planner](examples/planner-laravel)
+
 ## Переносимые правила
 
-В конфигурации компонента укажите `rules: [gh/ichinya/lekalo-php-laravel]`. Публичный пакет версии 0.2.0 поставляет `contracts/http.json`. Его правило `health-route` требует маршрут `GET /health`. Это явная политика выбранного пакета. Другой runtime может применять те же правила, если он выдаёт факты `http.routes/v1` вида `{"routes":[{"method":"GET","path":"/health"}]}`.
+В конфигурации компонента укажите `rules: [gh/ichinya/lekalo-php-laravel]`. Публичный пакет версии 0.3.0 поставляет `contracts/http.json`. Правило `health-route` требует маршрут `GET /health` и проверяет все записи списка. Каждая запись содержит HTTP-метод в верхнем регистре и путь от корня без пробельных символов. Другой runtime может применять те же правила, если он выдаёт факты `http.routes/v1` вида `{"routes":[{"method":"GET","path":"/health"}]}`. Новая версия пакета проверяется при явном обновлении пина через `lekalo runtime lock`.
 
 Для PHP пакет описывает класс регистрации и методы в `bindings.php.static-router/v1`. Поддерживаются прямые вызовы с литеральным путём в `routes/web.php` или `web.php` относительно компонента. Группы, префиксы и динамические пути требуют более полного анализатора. Проверка сообщает о неполном анализе при встрече таких конструкций.
 
@@ -52,6 +54,12 @@ scripts/version-matrix.sh         # сюита на php 8.0…8.6 через doc
 
 В `compat/adapter.php` хранится совместимый артефакт для пользователей target-протокола. Команда сборки выше воспроизводит его байты.
 
+На macOS старый хост копирует `php` во временный каталог перед запуском адаптера.
+Для этого режима нужен переносимый PHP CLI в `PATH`. Сборка Homebrew с зависимостями
+относительно `@loader_path` теряет доступ к ним при копировании. В CI на Apple
+Silicon используется сборка `common` PHP 8.3.37 с проверкой SHA-256.
+[Сборки StaticPHP](https://static-php.dev/en/guide/prebuilt-binaries.html)
+
 Помимо переносимых правил, пакет поставляет валидатор legacy-входов
 `lekalo/operations` и `lekalo/routes`, которые используются до генерации.
 Установите его командой `cargo install --locked --path crates/attachments`
@@ -67,3 +75,11 @@ services:
 Процесс получает текст attachment, канонический IR, проверенные привязки
 ошибок, транспорт и дайджесты. Возвращаемые findings сохраняют прежние коды.
 Для проверки валидатора используйте `cargo test --locked --manifest-path crates/attachments/Cargo.toml`.
+
+## Legacy migration contract
+
+The [Laravel migration input schema](contracts/laravel-migration-input.schema.v0.4.0.json)
+defines the versioned document consumed by the Laravel migration emitter.
+`lekalo storage laravel-plan` produces the document after validating and
+gating the migration plan. The shared PHP types, operations, and routes
+schemas are maintained in [lekalo-php](https://github.com/ichinya/lekalo-php/tree/main/contracts).

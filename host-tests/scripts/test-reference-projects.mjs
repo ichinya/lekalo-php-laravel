@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Issue #109: real HTTP + PostgreSQL assertions, never equality of unsupported rows.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync, mkdtempSync, realpathSync, writeFileSync, rmSync } from 'node:fs';
 import { resolve, join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { runReferenceClockProbe } from './lib/reference-clock-probe.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,10 +27,30 @@ assert.ok(Object.values(matrix.nativeCoverage).every((name) => corpus.cases.incl
 const definitions = ['module', 'entities', 'commands', 'queries', 'bindings'].flatMap((file) => JSON.parse(read(`examples/planner-shared/lekalo/modules/planner/${file}.yaml`)).definitions);
 assert.deepEqual(definitions.filter((d) => ['command', 'query'].includes(d.kind)).map((d) => d.id.replace('planner.', '')).sort(), [...matrix.implementedHttpOperations].sort(), 'the canonical model and reference profile name the same operation surface');
 for (const [path, digest] of Object.entries(manifest.files)) assert.equal(sha(readFileSync(join(root, path))), digest, `reference source drift: ${path}`);
-for (const home of ['planner-shared', 'planner-node', 'planner-laravel']) for (const path of files(join(root, 'examples', home))) {
+for (const home of ['planner-shared', 'planner-node']) for (const path of files(join(root, 'examples', home))) {
   assert.ok(Object.hasOwn(manifest.files, relative(root, path).replaceAll('\\', '/')), `unlocked reference file: ${path}`);
 }
 for (const [path, digest] of Object.entries(manifest.adapters)) assert.equal(sha(readFileSync(join(root, path))), digest, `adapter lock drift: ${path}`);
+// Compare the Compose input (including its Composer lock) to a fresh export
+// from the candidate's committed example. Installed dependencies are excluded.
+const laravel = join(root, 'examples/planner-laravel');
+const receipt = readFileSync(join(laravel, 'reference-revision.json'));
+const candidate = join(root, 'tests/external/lekalo-php-laravel');
+const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: candidate, encoding: 'utf8' }).trim();
+assert.deepEqual(JSON.parse(receipt).sourcePackage, { id: 'lekalo-php-laravel', commit });
+const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'reference-source-')));
+try {
+  const clean = join(scratch, 'laravel');
+  execFileSync(process.execPath, [join(root, 'scripts/materialize-reference-project.mjs'), 'laravel', clean]);
+  const inventory = dir => files(dir).map(path => relative(dir, path)).sort();
+  const expected = inventory(clean);
+  assert.deepEqual(inventory(laravel), expected, 'Laravel export inventory drift');
+  for (const path of expected) {
+    assert.equal(sha(readFileSync(join(laravel, path))), sha(readFileSync(join(clean, path))), 'Laravel export drift: ' + path);
+  }
+} finally {
+  rmSync(scratch, { recursive: true, force: true });
+}
 assert.equal(new Set(corpus.cases).size, corpus.cases.length);
 if (process.argv.slice(2).join(' ') === '--static') {
   console.log(JSON.stringify({ ok: true, gate: 'reference-projects-static', files: Object.keys(manifest.files).length, cases: corpus.cases.length }));
@@ -152,5 +173,5 @@ try {
     await assert.rejects(cases['focus-and-pause'], /Expected values to be strictly equal/);
     console.log('ok - deliberate application behavior drift detected');
   } finally { if (child && child.exitCode === null) { const exited = new Promise((accept) => child.once('exit', accept)); child.kill(); await exited; } rmSync(home, { recursive: true, force: true }); }
-  console.log(JSON.stringify({ ok: true, gate: 'reference-projects-http-postgres', revision: corpus.revision, inputDigest: sha(read('examples/reference-projects.lock.json')), scenarios: corpus.cases.length, targets: targets.length, assertions: results.length, testIds: results.map((r) => r.testId), concurrentTransactionsProven: true, defaultClockRollover: true, negativeControl: 'real-mutant-rejected', extracted }));
+  console.log(JSON.stringify({ ok: true, gate: 'reference-projects-http-postgres', revision: corpus.revision, inputDigest: sha(receipt), scenarios: corpus.cases.length, targets: targets.length, assertions: results.length, testIds: results.map((r) => r.testId), concurrentTransactionsProven: true, defaultClockRollover: true, negativeControl: 'real-mutant-rejected', extracted }));
 } finally { await pool.end(); }
