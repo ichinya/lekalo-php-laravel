@@ -15,5 +15,10 @@ function lekalo_laravel_lint_facts(): array
 {
     return [
         'model_base' => 'Illuminate\\Database\\Eloquent\\Model',
+        'observer' => [
+            'register' => 'observe',
+            'trigger' => 'save',
+            'callback' => 'saved',
+        ],
     ];
 }

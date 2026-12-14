@@ -67,6 +67,16 @@ check(lekalo_provider_default_scenario_runner() === 'laratesto', 'the default ru
 
 check(lekalo_provider_lint_classifies_model('Illuminate\\Database\\Eloquent\\Model'), 'the eloquent model base classifies through this package');
 check(!lekalo_provider_lint_classifies_model('App\\Model'), 'an unrelated base class does not classify');
+$lintFacts = lekalo_provider_lint_facts();
+check(
+    ($lintFacts['observer'] ?? null) === ['register' => 'observe', 'trigger' => 'save', 'callback' => 'saved'],
+    'the eloquent observer hook names arrive from this package'
+);
+$observerSemantics = lekalo_provider_lint_observer_semantics();
+check(
+    $observerSemantics === true || $observerSemantics === ['register' => 'observe', 'trigger' => 'save', 'callback' => 'saved'],
+    'observer semantics negotiate cleanly with both current and legacy language kernels'
+);
 
 $policy = lekalo_laravel_native_policy_document();
 check(($policy['schema_version'] ?? null) === 'lekalo/native-gate-policy/v0.4.0', 'the composer execution policy loads from the package root');

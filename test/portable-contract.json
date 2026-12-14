@@ -1,6 +1,6 @@
 {
-  "runtime": "gh/ichinya/lekalo-php#16e90e4e7b56cc42395372684338716c1670bd8b",
-  "path": "routes/web.php",
-  "valid": "<?php use Illuminate\\Support\\Facades\\Route as R; R::get('/health', function () {});",
+  "runtime": "gh/ichinya/lekalo-php#532ddd771ab8dd92fe25aa89ab7d707f43f948df",
+  "path": "routes/api.php",
+  "valid": "<?php use Illuminate\\Support\\Facades\\Route as R; R::get('/health', [HealthController::class, 'index'])->name('health');",
   "invalid": "<?php // no routes"
 }
