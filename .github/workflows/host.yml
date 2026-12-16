@@ -372,7 +372,7 @@ jobs:
         with:
           host: aad157638c0575e1dcea0da0bd13dffe0f1835d2
       - name: Install the pinned PHP packages and compatibility artifact
-        run: node scripts/external-tool.mjs --provision-php
+        run: node scripts/external-tool.mjs --provision
       - uses: actions/setup-node@v7
         with:
           node-version: 24.x
