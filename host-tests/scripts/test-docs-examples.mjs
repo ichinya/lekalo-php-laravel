@@ -126,6 +126,16 @@ for(const path of trackedRun.stdout.split("\0").filter(Boolean)) {
   const parts=path.split("/");
   for(let n=1;n<=parts.length;n++) trackedHomes.add(parts.slice(0,n).join("/"));
 }
+const candidateRoot = join(ROOT, ".ci/candidate");
+if (existsSync(candidateRoot)) {
+  const candidateTracked = spawnSync("git", ["-C", candidateRoot, "ls-files", "-z", "--", "host-tests/"], {encoding:"utf8"});
+  if (candidateTracked.status === 0) {
+    for (const path of candidateTracked.stdout.split("\0").filter(Boolean)) {
+      const parts = path.slice("host-tests/".length).split("/");
+      for (let n = 1; n <= parts.length; n++) trackedHomes.add(parts.slice(0, n).join("/"));
+    }
+  }
+}
 function admitSource(logical) {
   return !logical.split("/").some(part=>ignored.has(part)) || trackedHomes.has(logical);
 }
