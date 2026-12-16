@@ -45,6 +45,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/attachments -> crates/attachments/target
+          shared-key: ci-attachments
+          cache-on-failure: false
       - run: cargo test --locked --manifest-path crates/attachments/Cargo.toml
   contracts:
     runs-on: ubuntu-latest
