@@ -46,6 +46,7 @@
   "tests/fixtures/ai-lint/golden/adapter-php-laravel.product-1.1.0.json",
   "tests/fixtures/ai-lint/golden/adapter-php-laravel.product-1.2.0.json",
   "tests/fixtures/ai-lint/golden/adapter-php-laravel.product-1.3.0.json",
+  "tests/fixtures/ai-lint/golden/adapter-php-laravel.product-1.3.3.json",
   "tests/fixtures/ai-lint/model/app/events.php",
   "tests/fixtures/laravel-migrations",
   "tests/fixtures/php-laravel",

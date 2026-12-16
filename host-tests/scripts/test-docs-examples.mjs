@@ -29,7 +29,7 @@ function validateRegistry(value) {
   for (const row of value.examples) {
     exact(row,["id","document","fixture","lane","write","commands"]);
     assert.ok(P0.includes(row.document),"unknown example page");
-    assert.ok(["portable","planner","mysql"].includes(row.lane),"unknown lane");
+    assert.ok(["portable","planner","observed","mysql"].includes(row.lane),"unknown lane");
     assert.equal(typeof row.write,"boolean");
     if(!["empty","repository"].includes(row.fixture)) assert.ok(statSync(safePath(row.fixture)).isDirectory(),"missing fixture");
     assert.ok(Array.isArray(row.commands) && row.commands.length > 0);
@@ -42,7 +42,10 @@ function validateRegistry(value) {
     }
   }
 }
-function validateBlocks(value, read = text) {
+function readTutorial(path) {
+  return text(path === "docs/tutorial-brownfield-typescript.md" ? "tests/external/lekalo-typescript/" + path : path);
+}
+function validateBlocks(value, read = readTutorial) {
   const found = new Set();
   for(const document of P0) {
     for(const block of fences(read(document).replaceAll("\r\n","\n"))) {
@@ -91,7 +94,7 @@ const duplicate = structuredClone(registry); duplicate.examples.push(duplicate.e
 assert.throws(()=>validateRegistry(duplicate));
 const changed = structuredClone(registry); changed.examples[0].commands[0].line += " --invented";
 assert.throws(()=>validateBlocks(changed));
-assert.throws(()=>validateBlocks(registry,path=>text(path)+(path==="README.md"?"\n\`\`\`sh\nnode unknown.mjs\n\`\`\`\n":"")));
+assert.throws(()=>validateBlocks(registry,path=>readTutorial(path)+(path==="README.md"?"\n\`\`\`sh\nnode unknown.mjs\n\`\`\`\n":"")));
 assert.throws(()=>safePath("../fixture-escape"));
 assert.throws(()=>validatePlannerWalkthrough(registry,path=>text(path).replaceAll("tests/fixtures/docs/contracted-module","tests/fixtures/contracted/planner-slice")),/linked planner fixture drift/);
 assert.throws(()=>validatePlannerWalkthrough(registry,path=>text(path).replaceAll("Working root:","Unregistered root:")),/missing\/duplicate planner working root/);
@@ -122,6 +125,16 @@ const trackedHomes=new Set();
 for(const path of trackedRun.stdout.split("\0").filter(Boolean)) {
   const parts=path.split("/");
   for(let n=1;n<=parts.length;n++) trackedHomes.add(parts.slice(0,n).join("/"));
+}
+const candidateRoot = join(ROOT, ".ci/candidate");
+if (existsSync(candidateRoot)) {
+  const candidateTracked = spawnSync("git", ["-C", candidateRoot, "ls-files", "-z", "--", "host-tests/"], {encoding:"utf8"});
+  if (candidateTracked.status === 0) {
+    for (const path of candidateTracked.stdout.split("\0").filter(Boolean)) {
+      const parts = path.slice("host-tests/".length).split("/");
+      for (let n = 1; n <= parts.length; n++) trackedHomes.add(parts.slice(0, n).join("/"));
+    }
+  }
 }
 function admitSource(logical) {
   return !logical.split("/").some(part=>ignored.has(part)) || trackedHomes.has(logical);

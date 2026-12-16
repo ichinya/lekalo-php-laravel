@@ -21,9 +21,9 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@ebe6ce17bd948d52850fb1a600e07a1ddbee7062
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@1d9cfe4439407fa7298c3739ecd8e5c20294e5d9
         with:
-          host: 9eb07ce8f21f96a9a160d382ac6280b9fa0fbcbe
+          host: aad157638c0575e1dcea0da0bd13dffe0f1835d2
       - uses: actions/checkout@v7
         with:
           repository: ichinya/lekalo-php
@@ -32,6 +32,7 @@ jobs:
           persist-credentials: false
       - name: Select the PHP companion checkout for integration
         run: |
+          cp .ci/lekalo-php/host-tests/scripts/test-mago-integration.mjs scripts/test-mago-integration.mjs
           node --input-type=module <<'NODE'
           import {appendFileSync} from 'node:fs';
           import {resolve} from 'node:path';
@@ -131,6 +132,26 @@ jobs:
           LEKALO_AJV_NODE_PATH: ${{ runner.temp }}/lekalo-ajv-8.20.0/node_modules
         run: |
           set -euo pipefail
+          node --input-type=module <<'NODE'
+          import {appendFileSync, readFileSync, writeFileSync} from 'node:fs';
+          const cargoPath = 'crates/lekalo-core/Cargo.toml';
+          const toml = readFileSync(cargoPath, 'utf8');
+          if (/^\s*autotests\s*=\s*false\b/m.test(toml)) {
+            let extra = '';
+            for (const [name, pattern, repl] of [
+              ['task_links', /^use crate::CWD_LOCK;$/m, 'static CWD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());'],
+              ['task_links_execution', /^use crate::CWD_LOCK as CWD;$/m, 'static CWD: std::sync::Mutex<()> = std::sync::Mutex::new(());'],
+            ]) {
+              const standalone = `tests/${name}_standalone.rs`;
+              const src = readFileSync(`crates/lekalo-core/tests/${name}.rs`, 'utf8').replace(pattern, repl);
+              writeFileSync(`crates/lekalo-core/${standalone}`, src);
+              if (!toml.includes(`name = "${name}"`)) {
+                extra += `\n[[test]]\nname = "${name}"\npath = "${standalone}"\n`;
+              }
+            }
+            if (extra) appendFileSync(cargoPath, extra);
+          }
+          NODE
           NODE_PATH="$LEKALO_AJV_NODE_PATH" node scripts/test-task-links-contracts.mjs
           node scripts/test-adapter-manifest-golden.mjs
           node scripts/test-task-links-scenarios.mjs
@@ -280,9 +301,9 @@ jobs:
           --health-cmd="pg_isready -U postgres -d lekalo"
           --health-interval=10s --health-timeout=5s --health-retries=20
     steps:
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@ebe6ce17bd948d52850fb1a600e07a1ddbee7062
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@1d9cfe4439407fa7298c3739ecd8e5c20294e5d9
         with:
-          host: 9eb07ce8f21f96a9a160d382ac6280b9fa0fbcbe
+          host: aad157638c0575e1dcea0da0bd13dffe0f1835d2
       - name: Provision pinned external integration packages
         run: node scripts/external-tool.mjs --provision
       - uses: dtolnay/rust-toolchain@stable
@@ -325,9 +346,9 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@ebe6ce17bd948d52850fb1a600e07a1ddbee7062
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@1d9cfe4439407fa7298c3739ecd8e5c20294e5d9
         with:
-          host: 9eb07ce8f21f96a9a160d382ac6280b9fa0fbcbe
+          host: aad157638c0575e1dcea0da0bd13dffe0f1835d2
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         if: runner.environment == 'github-hosted'
@@ -368,11 +389,11 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@ebe6ce17bd948d52850fb1a600e07a1ddbee7062
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@1d9cfe4439407fa7298c3739ecd8e5c20294e5d9
         with:
-          host: 9eb07ce8f21f96a9a160d382ac6280b9fa0fbcbe
+          host: aad157638c0575e1dcea0da0bd13dffe0f1835d2
       - name: Install the pinned PHP packages and compatibility artifact
-        run: node scripts/external-tool.mjs --provision-php
+        run: node scripts/external-tool.mjs --provision
       - uses: actions/setup-node@v7
         with:
           node-version: 24.x

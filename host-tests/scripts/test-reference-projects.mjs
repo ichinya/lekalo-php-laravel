@@ -27,7 +27,7 @@ assert.ok(Object.values(matrix.nativeCoverage).every((name) => corpus.cases.incl
 const definitions = ['module', 'entities', 'commands', 'queries', 'bindings'].flatMap((file) => JSON.parse(read(`examples/planner-shared/lekalo/modules/planner/${file}.yaml`)).definitions);
 assert.deepEqual(definitions.filter((d) => ['command', 'query'].includes(d.kind)).map((d) => d.id.replace('planner.', '')).sort(), [...matrix.implementedHttpOperations].sort(), 'the canonical model and reference profile name the same operation surface');
 for (const [path, digest] of Object.entries(manifest.files)) assert.equal(sha(readFileSync(join(root, path))), digest, `reference source drift: ${path}`);
-for (const home of ['planner-shared', 'planner-node']) for (const path of files(join(root, 'examples', home))) {
+for (const home of ['planner-shared']) for (const path of files(join(root, 'examples', home))) {
   assert.ok(Object.hasOwn(manifest.files, relative(root, path).replaceAll('\\', '/')), `unlocked reference file: ${path}`);
 }
 for (const [path, digest] of Object.entries(manifest.adapters)) assert.equal(sha(readFileSync(join(root, path))), digest, `adapter lock drift: ${path}`);

@@ -821,6 +821,7 @@ fn the_php_operations_generator_plans_applies_and_verifies_composed_operations()
             class,
             code,
             partial,
+            ..
         }) => {
             assert_eq!(
                 class,
