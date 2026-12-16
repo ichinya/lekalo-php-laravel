@@ -132,14 +132,20 @@ jobs:
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
-          import {appendFileSync, readFileSync} from 'node:fs';
+          import {appendFileSync, readFileSync, writeFileSync} from 'node:fs';
           const cargoPath = 'crates/lekalo-core/Cargo.toml';
           const toml = readFileSync(cargoPath, 'utf8');
           if (/^\s*autotests\s*=\s*false\b/m.test(toml)) {
             let extra = '';
-            for (const name of ['task_links', 'task_links_execution']) {
-              if (!toml.includes(`path = "tests/${name}.rs"`)) {
-                extra += `\n[[test]]\nname = "${name}"\npath = "tests/${name}.rs"\n`;
+            for (const [name, pattern, repl] of [
+              ['task_links', /^use crate::CWD_LOCK;$/m, 'static CWD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());'],
+              ['task_links_execution', /^use crate::CWD_LOCK as CWD;$/m, 'static CWD: std::sync::Mutex<()> = std::sync::Mutex::new(());'],
+            ]) {
+              const standalone = `tests/${name}_standalone.rs`;
+              const src = readFileSync(`crates/lekalo-core/tests/${name}.rs`, 'utf8').replace(pattern, repl);
+              writeFileSync(`crates/lekalo-core/${standalone}`, src);
+              if (!toml.includes(`name = "${name}"`)) {
+                extra += `\n[[test]]\nname = "${name}"\npath = "${standalone}"\n`;
               }
             }
             if (extra) appendFileSync(cargoPath, extra);
