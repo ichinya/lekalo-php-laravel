@@ -16,9 +16,9 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@ebe6ce17bd948d52850fb1a600e07a1ddbee7062
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@1d9cfe4439407fa7298c3739ecd8e5c20294e5d9
         with:
-          host: 62d226921c9d787b9f97a96f5a61b4ef813a8989
+          host: aad157638c0575e1dcea0da0bd13dffe0f1835d2
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -45,9 +45,9 @@ jobs:
     env:
       REFERENCE_TEST_FAULTS: '1'
     steps:
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@ebe6ce17bd948d52850fb1a600e07a1ddbee7062
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@1d9cfe4439407fa7298c3739ecd8e5c20294e5d9
         with:
-          host: 62d226921c9d787b9f97a96f5a61b4ef813a8989
+          host: aad157638c0575e1dcea0da0bd13dffe0f1835d2
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -57,6 +57,15 @@ jobs:
         with:
           php-version: '8.3'
           tools: composer
+      - name: Cache npm and Composer downloads
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/composer
+          key: ${{ runner.os }}-ref-deps-${{ hashFiles('examples/planner-node/package-lock.json', 'examples/planner-laravel/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-ref-deps-
       - name: Provision exact application dependencies before verification
         run: |
           npm ci --ignore-scripts --no-audit --no-fund --prefix examples/planner-node
