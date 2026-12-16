@@ -131,6 +131,20 @@ jobs:
           LEKALO_AJV_NODE_PATH: ${{ runner.temp }}/lekalo-ajv-8.20.0/node_modules
         run: |
           set -euo pipefail
+          node --input-type=module <<'NODE'
+          import {appendFileSync, readFileSync} from 'node:fs';
+          const cargoPath = 'crates/lekalo-core/Cargo.toml';
+          const toml = readFileSync(cargoPath, 'utf8');
+          if (/^\s*autotests\s*=\s*false\b/m.test(toml)) {
+            let extra = '';
+            for (const name of ['task_links', 'task_links_execution']) {
+              if (!toml.includes(`path = "tests/${name}.rs"`)) {
+                extra += `\n[[test]]\nname = "${name}"\npath = "tests/${name}.rs"\n`;
+              }
+            }
+            if (extra) appendFileSync(cargoPath, extra);
+          }
+          NODE
           NODE_PATH="$LEKALO_AJV_NODE_PATH" node scripts/test-task-links-contracts.mjs
           node scripts/test-adapter-manifest-golden.mjs
           node scripts/test-task-links-scenarios.mjs
