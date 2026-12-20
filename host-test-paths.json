@@ -3,6 +3,7 @@
   "crates/lekalo-cli/tests/package_adoption.rs",
   "crates/lekalo-cli/tests/php_types_pipeline.rs",
   "crates/lekalo-core/tests/php_laravel_kernel.rs",
+  "examples/reference-projects.lock.json",
   "scripts/regen-php-adapter-manifest.mjs",
   "scripts/test-adapter-manifest-golden.mjs",
   "scripts/test-ai-lint-adapter.mjs",
