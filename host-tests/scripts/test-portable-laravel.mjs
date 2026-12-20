@@ -102,6 +102,8 @@ test('the Laravel contract is portable and parent validation identifies the affe
   assert.match(failure, /workspace-child-invalid.api/);
   assert.match(failure, /workspace-export-unavailable.web.routes.api/);
   phpRoutes("R::prefix('internal')->group(function () { " + route('/health') + " });");
+  assert.equal(run(api, ['runtime', 'check'], 1).diagnostics[0].data.rule, 'health-route');
+  phpRoutes("R::prefix($prefix)->group(function () { " + route('/health') + " });");
   assert.match(JSON.stringify(run(api, ['runtime', 'check'], 1)), /runtime-incomplete/);
   write(join(web, 'routes.json'), {...bundle, contract: {...bundle.contract, fact: {routes: []}}});
   assert.match(JSON.stringify(run(web, validate, 1)), /workspace-pin-mismatch/);

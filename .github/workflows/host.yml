@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ichinya/lekalo-php
-          ref: f22d578d432a16a256127349486f90333c8a0ddb
+          ref: 0ac0c63c7bc2635b925f07f5c0436b1ef721a801
           path: .ci/lekalo-php
           persist-credentials: false
       - name: Select the PHP companion checkout for integration

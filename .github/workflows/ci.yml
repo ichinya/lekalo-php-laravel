@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ichinya/lekalo-php
-          ref: 04a88f7f19007635a760a9ec3071e8e6662e984a
+          ref: 0ac0c63c7bc2635b925f07f5c0436b1ef721a801
           path: .ci/lekalo-php
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
