@@ -677,10 +677,48 @@ function lekalo_provider_lint_classifies_model(string $resolvedBase): bool
         && $resolvedBase === $facts['model_base'];
 }
 
-/** Whether observer-effect lint semantics have a provider behind them. */
-function lekalo_provider_lint_observer_semantics(): bool
+/**
+ * Observer-effect lint semantics declared by the registered lint
+ * provider, or false when absent/disabled. Returns
+ * `['register' => ..., 'trigger' => ..., 'callback' => ...]` when the
+ * provider supplies observer hook method names. Legacy providers that
+ * declare `lint.framework-semantics` without an `'observer'` entry (or
+ * with `'observer' => true`) fall back to the legacy defaults.
+ *
+ * @return array{register: string, trigger: string, callback: string}|false
+ */
+function lekalo_provider_lint_observer_semantics(): array|false
 {
-    return lekalo_provider_capability('lint.framework-semantics') !== null;
+    $facts = lekalo_provider_lint_facts();
+    if ($facts === null) {
+        return false;
+    }
+    if (!array_key_exists('observer', $facts) || $facts['observer'] === true) {
+        return ['register' => 'observe', 'trigger' => 'save', 'callback' => 'saved'];
+    }
+    if ($facts['observer'] === false || $facts['observer'] === null) {
+        return false;
+    }
+    $observer = $facts['observer'];
+    if (!is_array($observer)) {
+        throw new RequestRefusal('provider-descriptor');
+    }
+    $keys = ['callback', 'register', 'trigger'];
+    $actual = array_keys($observer);
+    sort($actual, SORT_STRING);
+    if ($actual !== $keys) {
+        throw new RequestRefusal('provider-descriptor');
+    }
+    foreach ($keys as $key) {
+        if (!is_string($observer[$key]) || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $observer[$key])) {
+            throw new RequestRefusal('provider-descriptor');
+        }
+    }
+    return [
+        'register' => $observer['register'],
+        'trigger' => $observer['trigger'],
+        'callback' => $observer['callback'],
+    ];
 }
 
 
@@ -761,6 +799,8 @@ function lint_collect(array $request): array
     $span=static function(string $path,int $start,int $end) use (&$locations,$files,$position): string { $source=$files[$path]['source'];$id=lint_hash([$source['id'],$start,$end]);[$line,$column]=$position($files[$path]['text'],$start);[$endLine,$endColumn]=$position($files[$path]['text'],$end);$locations[$id]=['id'=>$id,'source'=>$source['id'],'start'=>$start,'end'=>$end,'line'=>$line,'column'=>$column,'endLine'=>$endLine,'endColumn'=>$endColumn];return $id; };
     $base=static function(string $kind,string $subject,string $native,array $loc,array $symbol): array {sort($loc,SORT_STRING);return ['id'=>lint_hash([$kind,$subject,$native,$loc]),'kind'=>$kind,'mechanism'=>'direct','subject'=>$subject,'semanticSymbol'=>$symbol,'operation'=>lint_unknown(),'resource'=>lint_unknown(),'field'=>lint_unknown(),'nativeId'=>$native,'confidence'=>'medium','currency'=>'current','origin'=>'extracted','claim'=>'possible-behavior','binding'=>lint_unknown(),'configuration'=>lint_unknown(),'ownership'=>lint_unknown(),'trace'=>lint_unknown(),'value'=>lint_unknown(),'key'=>lint_unknown(),'candidates'=>[],'activation'=>[],'locations'=>$loc,'guards'=>[]];};
     $bindings=[];foreach ($lint['bindings'] as $b) {$bindings[$b['nativeId']]=$b;}
+    $observerSemantics=lekalo_provider_lint_observer_semantics();
+    $observer=is_array($observerSemantics)?$observerSemantics:null;
     $classes=[];$methods=[];$registrations=[];
     foreach ($files as $path=>$file) {
         $tokens=$file['tokens'];$n=count($tokens);$class=null;$classDepth=0;$depth=0;$imports=[];
@@ -770,7 +810,7 @@ function lint_collect(array $request): array
             if ($tokens[$i]['kind']===T_CLASS && ($tokens[$i-1]['text']??'')!=='::') {
                 $name=$tokens[$i+1]['text']??'';$j=$i+2;while ($j<$n && $tokens[$j]['text']!=='{') {$j++;}
                 $baseName=($tokens[$i+2]['kind']??null)===T_EXTENDS?($tokens[$i+3]['text']??''):'';
-                $classes[$path.'#'.$name]=['name'=>$name,'native'=>$path.'#'.$name,'eloquent'=>lekalo_provider_lint_classifies_model($imports[$baseName]??ltrim($baseName,'\\')),'methods'=>[]];$class=$path.'#'.$name;$classDepth=$depth+1;
+                $classes[$path.'#'.$name]=['name'=>$name,'native'=>$path.'#'.$name,'model'=>lekalo_provider_lint_classifies_model($imports[$baseName]??ltrim($baseName,'\\')),'methods'=>[]];$class=$path.'#'.$name;$classDepth=$depth+1;
             }
             if ($class!==null && $tokens[$i]['kind']===T_FUNCTION && ($tokens[$i+1]['kind']??null)===T_STRING) {
                 $name=$tokens[$i+1]['text'];$j=$i+2;while ($j<$n && $tokens[$j]['text']!=='{') {$j++;}if ($j===$n) {continue;}
@@ -778,8 +818,8 @@ function lint_collect(array $request): array
                 $end=$j+1;$nest=1;while ($end<$n && $nest>0) {if ($tokens[$end]['text']==='{') {$nest++;}if ($tokens[$end]['text']==='}') {$nest--;}$end++;}
                 $native=$class.'.'.$name;$method=['name'=>$name,'native'=>$native,'path'=>$path,'class'=>$class,'params'=>$parameter,'from'=>$j+1,'to'=>$end-1,'span'=>$span($path,$tokens[$i]['start'],$tokens[$end-1]['end'])];$methods[$native]=$method;$classes[$class]['methods'][]=$name;
             }
-            // Explicit Eloquent class registration, resolved through the class declaration.
-            if (($tokens[$i+1]['text']??'')==='::' && ($tokens[$i+2]['text']??'')==='observe' && ($tokens[$i+3]['text']??'')==='(' && ($tokens[$i+5]['text']??'')==='::' && ($tokens[$i+6]['text']??'')==='class') { $registrations[]=['model'=>$path.'#'.$t,'observer'=>$path.'#'.$tokens[$i+4]['text'],'path'=>$path,'span'=>$span($path,$tokens[$i]['start'],$tokens[$i+7]['end'])]; }
+            // Explicit provider-declared observer registration, resolved through the class declaration.
+            if ($observer!==null && isset($tokens[$i+7]) && ($tokens[$i+1]['text']??'')==='::' && ($tokens[$i+2]['text']??'')===$observer['register'] && ($tokens[$i+3]['text']??'')==='(' && ($tokens[$i+5]['text']??'')==='::' && ($tokens[$i+6]['text']??'')==='class' && ($tokens[$i+7]['text']??'')===')') { $registrations[]=['model'=>$path.'#'.$t,'observer'=>$path.'#'.$tokens[$i+4]['text'],'path'=>$path,'span'=>$span($path,$tokens[$i]['start'],$tokens[$i+7]['end'])]; }
         }
     }
     $writes=static function(array $method) use ($files,$bindings,$span): array { $out=[];$tokens=$files[$method['path']]['tokens'];for ($i=$method['from'];$i<$method['to']-3;$i++) { $parameter=$method['params'][$tokens[$i]['text']]??null;$bound=$bindings[$parameter]??null;if ($parameter!==null && $bound!==null && $bound['kind']==='entity' && ($tokens[$i+1]['text']??'')==='->' && ($tokens[$i+2]['kind']??null)===T_STRING && ($tokens[$i+3]['text']??'')==='=') {$out[]=['resource'=>$bound['symbol'],'field'=>$tokens[$i+2]['text'],'span'=>$span($method['path'],$tokens[$i]['start'],$tokens[$i+3]['end'])];} }return $out; };
@@ -792,11 +832,11 @@ function lint_collect(array $request): array
             if (++$work>10000000) {throw new RequestRefusal('lint-source','work-limit');}
             if (($tokens[$i+1]['text']??'')==='->' && (in_array($tokens[$i+2]['kind']??0,[T_VARIABLE],true) || ($tokens[$i+2]['text']??'')==='{')) { $r=$base('reflection',$subject,$method['native'].':dynamic-call',[$span($method['path'],$tokens[$i]['start'],$tokens[$i+2]['end'])],$symbol);$r['binding']=lint_known(false);$r['guards']=['computed-method-name'];$records[$r['id']]=$r; }
             $nativeModel=$method['params'][$tokens[$i]['text']]??null;$model=$classes[$nativeModel]??null;
-            if ($bound===null || $model===null || !$model['eloquent'] || in_array('save',$model['methods'],true) || in_array('observe',$model['methods'],true) || ($tokens[$i+1]['text']??'')!=='->' || ($tokens[$i+2]['text']??'')!=='save' || ($tokens[$i+3]['text']??'')!=='(') {continue;}
-            foreach ($registrations as $reg) { if ($reg['model']!==$nativeModel) {continue;} $callback=$methods[$reg['observer'].'.saved']??null;if ($callback===null) {continue;}
+            if ($observer===null || $bound===null || $model===null || !$model['model'] || in_array($observer['trigger'],$model['methods'],true) || in_array($observer['register'],$model['methods'],true) || ($tokens[$i+1]['text']??'')!=='->' || ($tokens[$i+2]['text']??'')!==$observer['trigger'] || ($tokens[$i+3]['text']??'')!=='(') {continue;}
+            foreach ($registrations as $reg) { if ($reg['model']!==$nativeModel) {continue;} $callback=$methods[$reg['observer'].'.'.$observer['callback']]??null;if ($callback===null) {continue;}
                 foreach ($writes($callback) as $write) {
                     $trigger=$span($method['path'],$tokens[$i]['start'],$tokens[$i+4]['end']);$ids=[$trigger,$reg['span'],$callback['span'],$write['span']];$ids=array_values(array_unique($ids));$r=$base('effect',$subject,$method['native'].':observer:'.$reg['observer'],$ids,$symbol);$r['operation']=$symbol;$r['resource']=lint_known($write['resource']);$r['field']=lint_known($write['field']);$r['key']=lint_known('update');$r['mechanism']='observer';$r['confidence']='high';
-                    foreach ([['binding',$method['native'],$trigger],['trigger',$method['native'].':save',$trigger],['registration',$reg['observer'],$reg['span']],['callback',$callback['native'],$callback['span']],['effect',$write['resource'].'/'.$write['field'],$write['span']]] as [$role,$identity,$location]) {$r['activation'][]=['role'=>$role,'identity'=>$identity,'locations'=>[$location],'guards'=>['observer-still-registered','save-succeeds','framework-event-semantics'],'confidence'=>'high'];}
+                    foreach ([['binding',$method['native'],$trigger],['trigger',$method['native'].':'.$observer['trigger'],$trigger],['registration',$reg['observer'],$reg['span']],['callback',$callback['native'],$callback['span']],['effect',$write['resource'].'/'.$write['field'],$write['span']]] as [$role,$identity,$location]) {$r['activation'][]=['role'=>$role,'identity'=>$identity,'locations'=>[$location],'guards'=>['observer-still-registered',$observer['trigger'].'-succeeds','framework-event-semantics'],'confidence'=>'high'];}
                     $records[$r['id']]=$r;
                 }
             }
@@ -819,7 +859,7 @@ function lint_collect(array $request): array
         $locations=array_intersect_key($locations,$retained);$records=$kept;
     }
     $rules=['ambiguity.implicit-target-defaults','ambiguity.multiple-resolutions','ambiguity.scattered-state-writes','hidden.convention-only-path','hidden.dispatch-without-binding','hidden.observer-write','hidden.path-without-trace-owner','hidden.reflective-call','hidden.string-reference','hidden.undeclared-effect','indirection.depth-exceeded'];$coverage=[];
-    foreach ($rules as $rule) {foreach ($lint['scope'] as $scope) {$supported=in_array($rule,['hidden.observer-write','hidden.reflective-call','ambiguity.scattered-state-writes'],true)&&($rule!=='hidden.observer-write'||lekalo_provider_lint_observer_semantics());$coverage[]=['rule'=>$rule,'target'=>$request['target'],'scope'=>$scope,'state'=>$supported&&count($files)>0?'partial':'unsupported','eligible'=>lint_unknown(),'examined'=>lint_known(count($methods)),'limitations'=>$supported?['bounded-token-files',...$limit]:['detector-unsupported']];}}
+    foreach ($rules as $rule) {foreach ($lint['scope'] as $scope) {$supported=in_array($rule,['hidden.observer-write','hidden.reflective-call','ambiguity.scattered-state-writes'],true)&&($rule!=='hidden.observer-write'||$observer!==null);$coverage[]=['rule'=>$rule,'target'=>$request['target'],'scope'=>$scope,'state'=>$supported&&count($files)>0?'partial':'unsupported','eligible'=>lint_unknown(),'examined'=>lint_known(count($methods)),'limitations'=>$supported?['bounded-token-files',...$limit]:['detector-unsupported']];}}
     return ['schemaVersion'=>'lekalo/ai-lint-evidence/v0.6.4','identity'=>'dev.lekalo.ai-lint-evidence@0.6.4','target'=>$request['target'],'scope'=>$lint['scope'],'producer'=>['id'=>ADAPTER_ID,'version'=>ADAPTER_VERSION,'artifactDigest'=>'sha256:'.hash_file('sha256', __FILE__),'tool'=>'php-token-static','compiler'=>lint_known('php/'.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION),'framework'=>lint_unknown(),'recipe'=>'ai-readability/1'],'pins'=>$lint['pins'],'inputManifestDigest'=>lint_hash($sources),'sources'=>$sources,'locations'=>array_values($locations),'records'=>array_values($records),'coverage'=>$coverage,'limitations'=>['static-files-only','no-application-execution','framework-version-unknown','external-class-resolution-unsupported',...$limit]];
 }
 
@@ -1268,6 +1308,20 @@ function mago_decode_symbol(mixed $item): array
     return $item;
 }
 
+function mago_valid_relation_producer(mixed $producer): bool
+{
+    if (!is_string($producer)) {
+        return false;
+    }
+    if (in_array($producer, ['mago', 'lekalo'], true)) {
+        return true;
+    }
+    if (function_exists('lekalo_provider_registry') && array_key_exists($producer, lekalo_provider_registry())) {
+        return true;
+    }
+    return (bool) preg_match('/^[a-z][a-z0-9-]{0,53}-extension$/D', $producer);
+}
+
 /**
  * One relation row: typed endpoint pair with explicit confidence and
  * provenance. Unresolved endpoints are refused here; uncertainty is
@@ -1301,7 +1355,7 @@ function mago_decode_relation(mixed $item): array
     if (!in_array($item['confidence'], ['exact', 'high', 'medium', 'low', 'unknown'], true)) {
         throw new ReceiptRefusal('relation:confidence');
     }
-    if (!in_array($item['producer'], ['mago', 'laravel-extension', 'lekalo'], true)) {
+    if (!mago_valid_relation_producer($item['producer'])) {
         throw new ReceiptRefusal('relation:producer');
     }
     if (array_key_exists('derivation', $item)
@@ -1695,8 +1749,10 @@ if (!defined('TARGET_TOKEN')) { define('TARGET_TOKEN', 'php'); }
 /** The default profile token; the strict profile rides the analysis seam. */
 const PROFILE_TOKEN = 'default';
 const STRICT_PROFILE_TOKEN = 'strict';
-/** The accepted core IR contract version. */
+/** The baseline core IR contract version. */
 const IR_VERSION = '0.2.16';
+/** All accepted core IR contract versions. */
+const IR_VERSIONS = ['0.2.16', '0.8.0', '1.3.6'];
 
 /** The maximum request size this kernel reads (mirrors the core bound). */
 const MAX_REQUEST_BYTES = 1024 * 1024;
@@ -3282,7 +3338,7 @@ function operations_generation(array $request): array
     } catch (JsonException) {
         return ['refusal' => 'operations-ir-shape'];
     }
-    if (!is_array($irEvidence) || ($irEvidence['contract'] ?? null) !== PHP_TYPES_IR_IDENTITY) {
+    if (!is_array($irEvidence) || !in_array($irEvidence['contract'] ?? null, PHP_TYPES_IR_IDENTITIES, true)) {
         return ['refusal' => 'operations-ir-identity'];
     }
     if (sha256_digest($irEvidenceText) !== $input['irDigest']) {
@@ -3609,7 +3665,7 @@ function routes_generation(array $request): array
     } catch (JsonException) {
         return ['refusal' => 'routes-ir-shape'];
     }
-    if (!is_array($irEvidence) || ($irEvidence['contract'] ?? null) !== PHP_TYPES_IR_IDENTITY) {
+    if (!is_array($irEvidence) || !in_array($irEvidence['contract'] ?? null, PHP_TYPES_IR_IDENTITIES, true)) {
         return ['refusal' => 'routes-ir-identity'];
     }
     if (sha256_digest($irEvidenceText) !== $input['irDigest']) {
@@ -4091,7 +4147,7 @@ function type_generation(array $request): array
     } catch (JsonException) {
         return ['refusal' => 'types-ir-shape', 'files' => [], 'findings' => []];
     }
-    if (!is_array($irEvidence) || ($irEvidence['contract'] ?? null) !== PHP_TYPES_IR_IDENTITY) {
+    if (!is_array($irEvidence) || !in_array($irEvidence['contract'] ?? null, PHP_TYPES_IR_IDENTITIES, true)) {
         return ['refusal' => 'types-ir-identity', 'files' => [], 'findings' => []];
     }
     if (!is_sha256_digest($input['irDigest']) || sha256_digest($irEvidenceText) !== $input['irDigest']) {
@@ -4457,7 +4513,7 @@ function describe_capabilities(?Analyzer $analyzer = null): array
             [PHP_OPERATIONS_SCAFFOLD_ROOT . '/**'],
         ),
         'progress' => false,
-        'ir_versions' => [IR_VERSION],
+        'ir_versions' => IR_VERSIONS,
         'capabilities' => array_merge(DECLARED_CAPABILITIES, [
             'generate.operations' => 'partial',
             'verify.operations' => 'partial',
@@ -5772,7 +5828,7 @@ function php_map_scenario(array $input): array
     $ir = $input['ir'] ?? null;
     $irDigest = $input['irDigest'] ?? null;
     $irRefOk = is_array($ir)
-        && ($ir['contract'] ?? null) === PHP_IR_IDENTITY
+        && in_array($ir['contract'] ?? null, PHP_TYPES_IR_IDENTITIES, true)
         && isset($scenario['irRef']['digest'])
         && $irDigest !== null
         && $scenario['irRef']['digest'] === $irDigest;
@@ -6720,6 +6776,11 @@ const PHP_TYPES_MAP_IDENTITY = 'dev.lekalo.php-types-map@0.4.0';
 const PHP_TYPES_EVIDENCE_SCHEMA_VERSION = 'lekalo/php-types-evidence/v0.4.0';
 const PHP_TYPES_EVIDENCE_IDENTITY = 'dev.lekalo.php-types-evidence@0.4.0';
 const PHP_TYPES_IR_IDENTITY = 'dev.lekalo.ir@0.2.16';
+const PHP_TYPES_IR_IDENTITIES = [
+    'dev.lekalo.ir@0.2.16',
+    'dev.lekalo.ir@0.8.0',
+    'dev.lekalo.ir@1.3.6',
+];
 
 /** The generated types root (managed custody) and its read/doc input home. */
 const PHP_TYPES_GENERATED_ROOT = '.lekalo/generated/' . TARGET_TOKEN . '/types';
@@ -6739,8 +6800,8 @@ const PHP_TYPES_EVIDENCE_PATH = '.lekalo/import/observed/types-evidence.json';
 const PHP_TYPES_CUSTODY_MODES = ['managed', 'scaffold-once', 'checked'];
 const PHP_TYPES_DEFAULT_NAMESPACE_PREFIX = 'Lekalo\\Generated\\Types';
 
-/** The closed scalar base vocabulary (Model `$defs.scalarDefinition`). */
-const PHP_TYPES_SCALAR_BASES = ['string', 'number', 'boolean', 'date', 'datetime', 'uuid', 'uri'];
+/** The closed scalar base vocabulary (Model `$defs.scalarDefinition`; `integer` added in Model 1.3.6). */
+const PHP_TYPES_SCALAR_BASES = ['string', 'number', 'integer', 'boolean', 'date', 'datetime', 'uuid', 'uri'];
 
 /** The closed IR definition kinds and which of them map to a type. */
 const PHP_TYPES_IR_KINDS = [
@@ -6867,7 +6928,7 @@ function php_validate_type_policy(mixed $policy): ?array
  */
 function php_check_ir_document(mixed $ir): ?array
 {
-    if (!is_array($ir) || ($ir['contract'] ?? null) !== PHP_TYPES_IR_IDENTITY) {
+    if (!is_array($ir) || !in_array($ir['contract'] ?? null, PHP_TYPES_IR_IDENTITIES, true)) {
         return null;
     }
     if (!is_array($ir['definitions'] ?? null)) {
@@ -7890,7 +7951,7 @@ function php_types_leaf_encode(array $definitions, string $prefix, string $leaf,
         return $target . '->toWire()';
     }
     if ($definition['kind'] === 'scalar') {
-        return $target . (($definition['base'] === 'number' || $definition['base'] === 'boolean') ? '->value()' : '->toString()');
+        return $target . (in_array($definition['base'], ['number', 'integer', 'boolean'], true) ? '->value()' : '->toString()');
     }
     return '\\' . php_types_leaf_fqn($definitions, $prefix, $leaf) . 'Codec::encode(' . $target . ')';
 }
@@ -8329,6 +8390,8 @@ function php_types_scalar_validation(string $base): string
                 '        return is_float($raw) && is_finite($raw)',
                 '            && !($raw === floor($raw) && abs($raw) >= 9007199254740992);',
             ]);
+        case 'integer':
+            return '        return is_int($raw);';
         case 'uuid':
             return implode("\n", [
                 "        return is_string(\$raw)",
@@ -8366,9 +8429,14 @@ function php_types_scalar_text(array $entry, array $context, string $namespace, 
 {
     $base = $entry['base'];
     $class = php_types_entry_class($entry);
-    $stringBacked = !in_array($base, ['number', 'boolean'], true);
-    $propertyType = $stringBacked ? 'string' : ($base === 'number' ? 'int|float' : 'bool');
-    $fromParameter = $stringBacked ? 'string $value' : ($base === 'number' ? 'int|float $value' : 'bool $value');
+    $stringBacked = !in_array($base, ['number', 'integer', 'boolean'], true);
+    $propertyType = match ($base) {
+        'number' => 'int|float',
+        'integer' => 'int',
+        'boolean' => 'bool',
+        default => 'string',
+    };
+    $fromParameter = $propertyType . ' $value';
     $owner = php_types_string_literal($entry['semanticId']);
     $accessor = $stringBacked
         ? implode("\n", [
@@ -8869,6 +8937,7 @@ function php_types_query_codec_text(
     } elseif ($definition['kind'] === 'scalar') {
         $encodeType = match ($definition['base']) {
             'number' => 'int|float',
+            'integer' => 'int',
             'boolean' => 'bool',
             default => 'string',
         };

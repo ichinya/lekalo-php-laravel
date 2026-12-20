@@ -255,7 +255,7 @@ fn the_php_kernel_describes_itself_through_the_production_client() {
     assert_eq!(described.capabilities.operations.len(), 10);
     assert_eq!(
         described.capabilities.ir_versions,
-        vec!["0.2.16".to_owned()]
+        vec!["0.2.16".to_owned(), "0.8.0".to_owned(), "1.3.6".to_owned()]
     );
     assert_eq!(
         described.capabilities.targets,
