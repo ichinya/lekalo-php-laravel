@@ -1,0 +1,22 @@
+{
+  "name": "lekalo/temporal-laravel-rulebook-spike",
+  "description": "Bounded optional integration spike evaluating mathiasonea/laravel-rulebook as a PHP foreign implementation of Lekalo Temporal Business Decisions (ichinya/lekalo-php-laravel#2, ichinya/lekalo#212). Not a required core dependency.",
+  "type": "project",
+  "license": "MIT",
+  "require": {
+    "php": "^8.3",
+    "illuminate/contracts": "^12.0|^13.0",
+    "illuminate/support": "^12.0|^13.0",
+    "mathiasonea/laravel-rulebook": "0.3.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Lekalo\\TemporalSpike\\": "src/"
+    }
+  },
+  "config": {
+    "sort-packages": true
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}

@@ -63,3 +63,22 @@ jobs:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/package-contract@727243fd12b0eb52409ddb41d8bbbfa143098191
         with:
           host: aad157638c0575e1dcea0da0bd13dffe0f1835d2
+  temporal-rulebook-spike:
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4']
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer
+      - name: Install pinned optional mathiasonea/laravel-rulebook@0.3.0 in isolated spike directory
+        run: |
+          set -euo pipefail
+          composer validate --no-check-publish --working-dir spikes/laravel-rulebook
+          composer install --no-interaction --prefer-dist --no-scripts --working-dir spikes/laravel-rulebook
+      - name: Run Temporal Decisions Laravel Rulebook conformance spike (#2)
+        run: php spikes/laravel-rulebook/run-spike.php
