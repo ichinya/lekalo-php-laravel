@@ -6,19 +6,10 @@ namespace Lekalo\Laravel\Tests;
 
 require_once __DIR__ . '/lib/laravel-generation.php';
 
-const FIXTURES = HOST . '/tests/fixtures/php-laravel/types';
 const SCAFFOLD = 'app/lekalo-types';
 const CHECKED = 'lekalo/types/planner-checked.types.json';
 const TYPE_MAP = TYPES . '/types.map.json';
 const OBSERVED = '.lekalo/import/observed/types-evidence.json';
-
-function typeFiles(string $fixture = 'planner', string $ir = MINIMAL_IR, string $input = TYPE_INPUT): array
-{
-    $bytes = file_get_contents($ir);
-    $doc = document(FIXTURES . "/inputs/$fixture.types.json");
-    $doc->irDigest = digest($bytes);
-    return [IR_PATH => $bytes, $input => canonical($doc) . "\n"];
-}
 
 function typeRequest(string $seed, string $input = TYPE_INPUT): array
 {
@@ -29,7 +20,7 @@ function checkGoldens(Project $project, object $dry, object $apply, bool $regen)
 {
     $version = document(MANIFEST)->adapter->version;
     requireCase(in_array($version, ['0.2.0', '0.8.0', '0.9.0'], true), 'unapproved-type-golden', $version);
-    $home = FIXTURES . '/goldens';
+    $home = TYPE_FIXTURES . '/goldens';
     $previous = document("$home/digests.json")->files;
     $path = $version === '0.2.0' ? "$home/digests.json" : "$home/digests.product-$version.json";
     $expected = array_keys((array) $previous);
@@ -100,7 +91,7 @@ function managed(Suite $suite, Project $project, bool $regen): void
         [$dry, $apply] = $project->generate(TYPE_INPUT, 'managed-a');
         checkGoldens($project, $dry, $apply, $regen);
         $stale = 'lekalo/types/stale.types.json';
-        $project->write($stale, canonical(document(FIXTURES . '/inputs/planner-stale-digest.types.json')) . "\n");
+        $project->write($stale, canonical(document(TYPE_FIXTURES . '/inputs/planner-stale-digest.types.json')) . "\n");
         $project->refuse(typeRequest('stale', $stale), 'types-input-digest');
 
         $invalid = document("$project->root/" . TYPE_INPUT);
@@ -236,7 +227,7 @@ function checkedTypes(Project $project): void
 
 function invalidInputs(Suite $suite): void
 {
-    $home = FIXTURES . '/inputs/ir';
+    $home = TYPE_FIXTURES . '/inputs/ir';
     foreach ([
         'recursive codec cycle' => ['recursive.ir.json', 'recursive-codec-unsupported'],
         'normalization collision' => ['collision.ir.json', 'name-collision'],

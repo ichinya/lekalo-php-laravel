@@ -1,0 +1,16 @@
+{
+  "columns": ["file", "byteOffset", "level", "code"],
+  "findings": [
+    ["planner/due_window_list.php", 971, "Warning", "mixed-assignment"],
+    ["planner/optional/optional_due_date.php", 1732, "Error", "mixed-return-statement"],
+    ["planner/optional/optional_due_date.php", 1732, "Error", "possible-method-access-on-null"],
+    ["planner/optional/optional_due_date.php", 1753, "Error", "possibly-null-argument"],
+    ["planner/optional/optional_due_window_list.php", 1763, "Error", "mixed-return-statement"],
+    ["planner/optional/optional_due_window_list.php", 1763, "Error", "possible-method-access-on-null"],
+    ["planner/optional/optional_due_window_list.php", 1784, "Error", "possibly-null-argument"],
+    ["planner/optional/optional_nullable_due_date.php", 2047, "Error", "mixed-return-statement"],
+    ["planner/optional/optional_nullable_due_date.php", 2047, "Error", "possible-method-access-on-null"],
+    ["planner/optional/optional_nullable_due_date.php", 2068, "Error", "possibly-null-argument"],
+    ["planner/task_dto_codec.php", 3783, "Warning", "mixed-assignment"]
+  ]
+}

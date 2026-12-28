@@ -13,6 +13,7 @@ require_once HOST . '/tests/external/lekalo-php/tests/host-process.php';
 const PLANNER = HOST . '/tests/fixtures/php-laravel/planner';
 const IR_PATH = '.lekalo/cache/ir/planner.json';
 const MINIMAL_IR = HOST . '/tests/fixtures/adapter-conformance/inputs/ir-minimal.json';
+const TYPE_FIXTURES = HOST . '/tests/fixtures/php-laravel/types';
 const TYPE_INPUT = 'lekalo/types/planner.types.json';
 const TYPES = '.lekalo/generated/php-laravel/types';
 
@@ -51,6 +52,18 @@ function request(string $operation, string $seed, ?string $input = null, bool $t
         $request += ['target' => 'php-laravel', 'profile' => 'default'];
     }
     return $request + ['request_id' => 'req-' . hash('sha256', $seed)];
+}
+
+function typeFiles(
+    string $fixture = 'planner',
+    string $ir = MINIMAL_IR,
+    string $input = TYPE_INPUT,
+    string $destination = IR_PATH,
+): array {
+    $bytes = file_get_contents($ir);
+    $doc = document(TYPE_FIXTURES . "/inputs/$fixture.types.json");
+    $doc->irDigest = digest($bytes);
+    return [$destination => $bytes, $input => canonical($doc) . "\n"];
 }
 
 function copyFixture(string $from, string $to, bool $skipVendor = false): void

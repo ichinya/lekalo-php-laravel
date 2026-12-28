@@ -1,7 +1,7 @@
 <?php
 /**
  * The executable wire-vector harness of the issue #58 round-trip gate
- * (driven by scripts/test-php-laravel-type-roundtrip.mjs).
+ * (driven by scripts/test-php-laravel-type-roundtrip.php).
  *
  * Usage: php roundtrip-harness.php <project-root> <corpus> <kernel-dir>
  *   corpus: planner | edge

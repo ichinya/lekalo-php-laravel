@@ -54,6 +54,7 @@ CI сверяет результат с опубликованным маниф�
 ```sh
 php -n scripts/test-php-laravel-scenario-bindings.php
 php -n scripts/test-php-laravel-types.php
+php -n scripts/test-php-laravel-type-roundtrip.php
 php -n scripts/test-php-laravel-operations.php
 php -n scripts/test-php-laravel-native-gates.php
 ```
@@ -61,6 +62,18 @@ php -n scripts/test-php-laravel-native-gates.php
 Параметр `--regen-goldens` у `test-php-laravel-types.php` создаёт
 отсутствующий файл эталонных хешей для разрешённой версии адаптера.
 Существующий файл всегда проверяется и остаётся без изменений.
+
+Проверка кодеков выполняет 30 примеров Planner и 16 граничных случаев.
+Для обязательной проверки Mago задайте `LEKALO_MAGO` и добавьте к команде
+параметр `--require-mago`. Без этого параметра отсутствие Mago отмечается
+как пропуск. CI проверяет SHA-256 архива и бинарного файла Mago 1.0.0.
+
+У сгенерированных файлов адаптера 0.9.0 нет нарушений strict-types.
+Отдельный запуск analyze выдаёт 9 ошибок и 2 предупреждения. Они
+зафиксированы в [эталоне Mago](host-tests/tests/fixtures/php-laravel/types/goldens/mago-1.0.0.product-0.9.0.json).
+Проверка сравнивает хеш каждого затронутого файла, смещение, уровень
+и код диагностики. Любое расхождение требует проверки. Отдельный файл
+с нарушением strict-types должен вызвать именно эту диагностику.
 
 Для проверки маршрутов и сценариев в Laravel установите зависимости тестового
 приложения по его `composer.lock` в подготовленной копии хоста.

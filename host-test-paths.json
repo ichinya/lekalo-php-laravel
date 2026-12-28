@@ -24,7 +24,7 @@
   "scripts/test-php-laravel-routes.php",
   "scripts/test-php-laravel-scenario-bindings.php",
   "scripts/test-php-laravel-scenario-tests.php",
-  "scripts/test-php-laravel-type-roundtrip.mjs",
+  "scripts/test-php-laravel-type-roundtrip.php",
   "scripts/test-php-laravel-types.php",
   "scripts/test-php-laravel-ui.mjs",
   "scripts/test-php-operations-contracts.php",
