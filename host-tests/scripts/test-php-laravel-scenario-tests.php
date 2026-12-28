@@ -87,8 +87,9 @@ function editScaffold(Project $project): void
 
 function testo(Project $project, bool $expectSuccess = true): string
 {
-    [$exit, $out, $err] = run([$project->php, 'vendor/bin/testo', 'run', '--config', 'testo.php', '--suite=Laravel'],
-        $project->root, seconds: 300, maxOutputBytes: 64 * 1024 * 1024);
+    // An ANSI color prefix can join the first digit of the skip count on CI.
+    $command = [$project->php, 'vendor/bin/testo', 'run', '--config', 'testo.php', '--suite=Laravel', '--no-ansi'];
+    [$exit, $out, $err] = run($command, $project->root, seconds: 300, maxOutputBytes: 64 * 1024 * 1024);
     requireCase($expectSuccess ? $exit === 0 : $exit > 0, 'testo-exit', [$exit, substr($out . $err, 0, 4000)]);
     return $out . $err;
 }
@@ -162,7 +163,8 @@ function positive(Suite $suite, Project $project): void
     });
     $suite->step('a scaffolded scenario emits once and survives user custody', fn() => editScaffold($project));
     $suite->step('the generated tests execute under the pinned Testo suite', function () use ($project) {
-        requireCase(preg_match('/\b1 skipped\b/', testo($project)) === 1, 'concurrency-skip');
+        $output = testo($project);
+        requireCase(preg_match('/\b1 skipped\b/', $output) === 1, 'concurrency-skip', substr($output, -800));
     });
     $suite->step('run records satisfy the closed evidence contract', function () use ($project, $ids) {
         foreach ([...$ids, SCAFFOLDED] as $id) {
