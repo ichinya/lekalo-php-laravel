@@ -18,12 +18,10 @@ jobs:
     steps:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@7763f4e57da0ecb553bc9226d34394155cfff5bb
         with:
-          host: 806db45f04470cc8069e4a63722e4d9869f60982
-          node: 'true'
-          fixture-support: 'true'
+          host: 467be5f50349e6f23c3dea2fd9670d73703f9505
       - run: lekalo-external-tool --provision
       - run: materialize-reference-project laravel examples/planner-laravel
-      - run: node scripts/test-reference-projects.mjs --static
+      - run: materialize-reference-project --check-source
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -36,8 +34,7 @@ jobs:
           CARGO_PROFILE_DEV_DEBUG: '0'
         run: |
           cargo build --locked -p lekalo-cli --bin lekalo
-          node scripts/test-reference-model.mjs
-          node scripts/test-reference-contract.mjs
+          materialize-reference-project --check-models
   http-postgres:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -46,7 +43,7 @@ jobs:
     steps:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@7763f4e57da0ecb553bc9226d34394155cfff5bb
         with:
-          host: 806db45f04470cc8069e4a63722e4d9869f60982
+          host: 467be5f50349e6f23c3dea2fd9670d73703f9505
           node: 'true'
           fixture-support: 'true'
       - run: lekalo-external-tool --provision

@@ -1,61 +1,24 @@
 #!/usr/bin/env node
 // Issue #109: real HTTP + PostgreSQL assertions, never equality of unsupported rows.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, mkdtempSync, realpathSync, writeFileSync, rmSync } from 'node:fs';
-import { resolve, join, dirname, relative } from 'node:path';
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
-import { tmpdir } from 'node:os';
 import { runReferenceClockProbe } from './lib/reference-clock-probe.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
 const corpus = JSON.parse(read('examples/planner-shared/scenarios.json'));
 const sha = (bytes) => `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
-const files = (home) => readdirSync(home, { withFileTypes: true }).flatMap((entry) => {
-  if (['node_modules', 'vendor', '.gitignore'].includes(entry.name)) return [];
-  const path = join(home, entry.name); return entry.isDirectory() ? files(path) : [path];
-});
-const manifest = JSON.parse(read('examples/reference-projects.lock.json'));
-const matrix = JSON.parse(read('examples/planner-shared/reference-matrix.json'));
-assert.equal(manifest.formatVersion, 1);
-assert.equal(manifest.revision, corpus.revision);
-assert.equal(matrix.revision, corpus.revision);
-assert.deepEqual(Object.keys(matrix.nativeCoverage).map((id) => id.replace('planner.', '')).sort(), [...matrix.implementedHttpOperations].sort());
-assert.ok(Object.values(matrix.nativeCoverage).every((name) => corpus.cases.includes(name)), 'every native coverage reference names a real shared case');
-const definitions = ['module', 'entities', 'commands', 'queries', 'bindings'].flatMap((file) => JSON.parse(read(`examples/planner-shared/lekalo/modules/planner/${file}.yaml`)).definitions);
-assert.deepEqual(definitions.filter((d) => ['command', 'query'].includes(d.kind)).map((d) => d.id.replace('planner.', '')).sort(), [...matrix.implementedHttpOperations].sort(), 'the canonical model and reference profile name the same operation surface');
-for (const [path, digest] of Object.entries(manifest.files)) assert.equal(sha(readFileSync(join(root, path))), digest, `reference source drift: ${path}`);
-for (const home of ['planner-shared']) for (const path of files(join(root, 'examples', home))) {
-  assert.ok(Object.hasOwn(manifest.files, relative(root, path).replaceAll('\\', '/')), `unlocked reference file: ${path}`);
-}
-for (const [path, digest] of Object.entries(manifest.adapters)) assert.equal(sha(readFileSync(join(root, path))), digest, `adapter lock drift: ${path}`);
-// Compare the Compose input (including its Composer lock) to a fresh export
-// from the candidate's committed example. Installed dependencies are excluded.
-const laravel = join(root, 'examples/planner-laravel');
-const receipt = readFileSync(join(laravel, 'reference-revision.json'));
-const candidate = join(root, 'tests/external/lekalo-php-laravel');
-const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: candidate, encoding: 'utf8' }).trim();
-assert.deepEqual(JSON.parse(receipt).sourcePackage, { id: 'lekalo-php-laravel', commit });
-const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'reference-source-')));
-try {
-  const clean = join(scratch, 'laravel');
-  execFileSync('materialize-reference-project', ['laravel', clean], {cwd: root});
-  const inventory = dir => files(dir).map(path => relative(dir, path)).sort();
-  const expected = inventory(clean);
-  assert.deepEqual(inventory(laravel), expected, 'Laravel export inventory drift');
-  for (const path of expected) {
-    assert.equal(sha(readFileSync(join(laravel, path))), sha(readFileSync(join(clean, path))), 'Laravel export drift: ' + path);
-  }
-} finally {
-  rmSync(scratch, { recursive: true, force: true });
-}
-assert.equal(new Set(corpus.cases).size, corpus.cases.length);
+// Keep --static available to callers of the legacy HTTP entry point.
+const verification = execFileSync('materialize-reference-project', ['--check-source'], { cwd: root });
 if (process.argv.slice(2).join(' ') === '--static') {
-  console.log(JSON.stringify({ ok: true, gate: 'reference-projects-static', files: Object.keys(manifest.files).length, cases: corpus.cases.length }));
+  console.log(verification.toString('utf8').trimEnd());
   process.exit(0);
 }
+const receipt = readFileSync(join(root, 'examples/planner-laravel/reference-revision.json'));
 const extracted = process.argv.slice(2).join(' ') === '--extraction';
 assert.ok(process.argv.length === 2 || extracted, 'usage: node scripts/test-reference-projects.mjs [--static|--extraction]');
 const { default: pg } = await import('../examples/planner-node/node_modules/pg/lib/index.js');
