@@ -78,7 +78,8 @@ const legs = [
   {
     name: "php-laravel-scenario-tests",
     role: "the portable corpus executes under the pinned Testo/Laratesto stack (6 scenarios)",
-    script: "scripts/test-php-laravel-scenario-tests.mjs",
+    script: "scripts/test-php-laravel-scenario-tests.php",
+    executable: "php",
     ajv: false,
   },
   {

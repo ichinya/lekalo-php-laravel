@@ -59,7 +59,12 @@ function project(array $files, callable $test): mixed
 
 final class Project
 {
-    public function __construct(public readonly string $root) {}
+    public readonly string $php;
+
+    public function __construct(public readonly string $root, ?string $php = null)
+    {
+        $this->php = $php ?? (getenv('LEKALO_PHP') ?: 'php');
+    }
 
     public function write(string $path, string $bytes): void
     {
@@ -82,7 +87,7 @@ final class Project
 
     private function exchange(array $request): array
     {
-        return run([getenv('LEKALO_PHP') ?: 'php', DIRECTORY . '/adapter.php'],
+        return run([$this->php, DIRECTORY . '/adapter.php'],
             $this->root, json_encode($request, JSON_FLAGS), maxOutputBytes: 64 * 1024 * 1024);
     }
 

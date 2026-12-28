@@ -20,7 +20,7 @@
   "scripts/test-php-laravel-parity.mjs",
   "scripts/test-php-laravel-routes.mjs",
   "scripts/test-php-laravel-scenario-bindings.php",
-  "scripts/test-php-laravel-scenario-tests.mjs",
+  "scripts/test-php-laravel-scenario-tests.php",
   "scripts/test-php-laravel-type-roundtrip.mjs",
   "scripts/test-php-laravel-types.php",
   "scripts/test-php-laravel-ui.mjs",

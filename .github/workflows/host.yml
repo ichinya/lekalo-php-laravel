@@ -217,7 +217,7 @@ jobs:
         run: node scripts/test-php-laravel-native-gates.mjs
       - name: Run the Laratesto scenario E2E gate (issue #56)
         timeout-minutes: 10
-        run: node scripts/test-php-laravel-scenario-tests.mjs
+        run: php -n scripts/test-php-laravel-scenario-tests.php
       - name: Run the Laravel routes runtime gate (issue #60)
         # The composed types + operations + routes generation through
         # the real adapter exchange, then the planner fixture serving
