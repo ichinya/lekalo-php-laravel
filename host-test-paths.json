@@ -33,10 +33,6 @@
   "scripts/test-portable-laravel.php",
   "scripts/test-reference-projects.mjs",
   "scripts/test-task-links-native.php",
-  "scripts/test-worklog-changelog-admission.mjs",
-  "scripts/test-worklog-changelog-contracts.mjs",
-  "scripts/test-worklog-changelog-impact.mjs",
-  "scripts/test-worklog-changelog-pilot.mjs",
   "tests/fixtures/adopt/laravel-app",
   "tests/fixtures/ai-lint/golden/adapter-php-laravel.json",
   "tests/fixtures/ai-lint/golden/adapter-php-laravel.product-0.8.0.json",
@@ -55,5 +51,6 @@
   "tests/fixtures/orchestration/project/src/testing/port.mjs",
   "tests/fixtures/orchestration/project/src/testing/port.selftest.mjs",
   "tests/fixtures/php-laravel",
-  "tests/pilot/worklog-changelog-journal.php"
+  "tests/pilot/worklog-changelog-journal.php",
+  "tests/pilot/worklog-changelog-printer.php"
 ]

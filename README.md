@@ -145,6 +145,20 @@ composer install --no-interaction --prefer-dist --no-scripts --working-dir tests
 LEKALO_TASKLINKS_NATIVE=1 LEKALO_TASKLINKS_NATIVE_DB="$(mktemp -d)/provisioned.sqlite" php scripts/test-task-links-native.php
 ```
 
+### Worklog и Changelog
+
+Для проверок нужны CLI, закреплённые сервисы OpenSpec и HLV, PHP с
+расширением `mbstring` и файлы `fixture-support`. После подготовки хоста
+выполните команды из [инструкции Worklog](https://github.com/ichinya/lekalo/blob/07125552430cb9b6024a76a3731efa982a3e836c/docs/worklog-changelog.md#reproduction).
+Rust проверяет схемы и сверяет 17 сценариев с журналом PHP.
+Параметр `--case` фильтрует отчёт после проверки полного набора сценариев.
+
+В строгом режиме PHP должен подтвердить исполнение. Для Go проверяется
+ожидаемый отказ с `--expect-denied`. В разрешительном режиме сведения
+об отсутствии исполнения Go остаются в отчёте. Файл
+`tests/pilot/worklog-changelog-printer.php` служит отрицательным примером
+для проверки допуска. Тест запускает его отдельно во временной копии.
+
 ## Композиция с PHP runtime
 
 ```sh

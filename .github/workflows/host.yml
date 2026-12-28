@@ -321,43 +321,34 @@ jobs:
     steps:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@7763f4e57da0ecb553bc9226d34394155cfff5bb
         with:
-          host: d6b20abc997a5efeb043e646b980120096e48e99
-          node: 'true'
+          host: 07125552430cb9b6024a76a3731efa982a3e836c
           fixture-support: 'true'
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         if: runner.environment == 'github-hosted'
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24.x
-          package-manager-cache: false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
           extensions: mbstring
       - name: Provision pinned external integration packages
-        run: |
-          lekalo-external-tool --provision
-          echo "LEKALO_TYPESCRIPT_ROOT=$(lekalo-external-tool lekalo-typescript)" >> "$GITHUB_ENV"
+        run: lekalo-external-tool --provision
       - name: Build pinned external services
         run: lekalo-external-tool --build-services
-      - name: Build the locked CLI and provision the exact schema validator
+      - name: Build the locked CLI
+        run: cargo build -p lekalo-cli --locked
+      - name: Verify the Worklog contracts, pilot profiles, impact and admission
         run: |
           set -euo pipefail
-          cargo build -p lekalo-cli --locked
-          npm install --prefix "$RUNNER_TEMP/lekalo-ajv-8.20.0" --ignore-scripts --no-audit --no-fund --no-save ajv@8.20.0
-      - name: Run the pilot harness, impact, and neutrality gates
-        env:
-          LEKALO_AJV_NODE_PATH: ${{ runner.temp }}/lekalo-ajv-8.20.0/node_modules
-        run: |
-          set -euo pipefail
-          NODE_PATH="$LEKALO_AJV_NODE_PATH" node scripts/test-worklog-changelog-contracts.mjs
-          NODE_PATH="$LEKALO_AJV_NODE_PATH" node scripts/test-worklog-changelog-pilot.mjs --target php --profile strict --case all
-          NODE_PATH="$LEKALO_AJV_NODE_PATH" node scripts/test-worklog-changelog-pilot.mjs --target go --profile strict --case all --expect-denied
-          NODE_PATH="$LEKALO_AJV_NODE_PATH" node scripts/test-worklog-changelog-pilot.mjs --target go --profile permissive --case all
-          NODE_PATH="$LEKALO_AJV_NODE_PATH" node scripts/test-worklog-changelog-impact.mjs
-          NODE_PATH="$LEKALO_AJV_NODE_PATH" node scripts/test-worklog-changelog-admission.mjs
-          cargo run --locked --manifest-path scripts/contracts/Cargo.toml --bin foundation-contract-gates -- worklog-changelog-neutrality
+          run_worklog_gate() {
+            cargo run --quiet --locked --manifest-path scripts/contracts/Cargo.toml --bin foundation-contract-gates -- "$@"
+          }
+          run_worklog_gate worklog-changelog-contracts
+          run_worklog_gate worklog-changelog-pilot --target php --profile strict --case all
+          run_worklog_gate worklog-changelog-pilot --target go --profile strict --case all --expect-denied
+          run_worklog_gate worklog-changelog-pilot --target go --profile permissive --case all
+          run_worklog_gate worklog-changelog-impact
+          run_worklog_gate worklog-changelog-admission
+          run_worklog_gate worklog-changelog-neutrality
 
   mago-real:
     name: Mago generated types (issue #58)
