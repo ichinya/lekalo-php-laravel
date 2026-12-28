@@ -22,11 +22,12 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..");
-const nodeAdapterPath = join(repoRoot, "tests", "external", "lekalo-typescript", "adapters", "node-typescript", "adapter.mjs");
+const typescriptRoot = join(repoRoot, "tests", "external", "lekalo-typescript");
+const nodeAdapterPath = join(typescriptRoot, "adapters", "node-typescript", "adapter.mjs");
 const phpAdapterPath = join(repoRoot, "adapters", "php-laravel", "adapter.php");
-const nodeFixture = join(repoRoot, "tests", "fixtures", "orchestration", "project");
+const nodeFixture = join(typescriptRoot, "tests", "fixtures", "orchestration", "project");
 const phpFixture = join(repoRoot, "tests", "fixtures", "php-laravel", "planner");
-const scenarioHome = join(nodeFixture, "lekalo", "scenarios");
+const scenarioHome = join(repoRoot, "tests", "fixtures", "orchestration", "project", "lekalo", "scenarios");
 const irEvidence = join(repoRoot, "tests", "fixtures", "adapter-conformance", "inputs", "ir-minimal.json");
 const NODE_SCENARIO_DIR = "src/generated/node-typescript/scenario-tests";
 const RUN_RECORD_DIR = join(".lekalo", "import", "scenario-runs");

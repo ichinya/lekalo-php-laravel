@@ -47,9 +47,6 @@
   "tests/fixtures/ai-lint/golden/adapter-php-laravel.product-1.3.9.json",
   "tests/fixtures/ai-lint/model/app/events.php",
   "tests/fixtures/laravel-migrations",
-  "tests/fixtures/orchestration/project/lekalo/test-port.json",
-  "tests/fixtures/orchestration/project/src/testing/port.mjs",
-  "tests/fixtures/orchestration/project/src/testing/port.selftest.mjs",
   "tests/fixtures/php-laravel",
   "tests/pilot/worklog-changelog-journal.php",
   "tests/pilot/worklog-changelog-printer.php"
