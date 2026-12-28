@@ -186,6 +186,7 @@ function positive(Suite $suite, Project $project): void
             }
             testo($project);
             foreach ($before as $path => $bytes) {
+                requireCase(is_file("$project->root/$path"), 'missing-record', [$mode, $path]);
                 requireCase($project->read($path) === $bytes, 'record-drift', [$mode, $path]);
             }
         }
