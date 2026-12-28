@@ -1,11 +1,11 @@
 // Exercise real PHP and Laravel packages through the same public CLI as a third-party runtime.
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
+import {cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import test from 'node:test';
-import {externalRoot} from './external-tool.mjs';
+const externalRoot = name => realpathSync(resolve('tests/external', name));
 
 const cli = process.env.LEKALO_BIN ?? resolve('target/debug/lekalo');
 const write = (file, value) => writeFileSync(file, JSON.stringify(value, null, 2));

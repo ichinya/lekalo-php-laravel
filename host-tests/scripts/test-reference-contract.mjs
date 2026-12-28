@@ -25,7 +25,7 @@ const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'lekalo-reference-co
 try {
   for (const target of ['node', 'laravel']) {
     const output = join(home, target);
-    call(process.execPath, [join(root, 'scripts/materialize-reference-project.mjs'), target, output], root);
+    call('materialize-reference-project', [target, output], root);
     const source = target === 'node' ? 'src/server.mjs' : 'src/planner.php';
     const bytes = readFileSync(join(output, source));
     const manifest = JSON.parse(readFileSync(join(root, `${target === 'node' ? 'tests/external/lekalo-typescript/adapters/node-typescript' : 'adapters/php-laravel'}/adapter.manifest.json`), 'utf8'));

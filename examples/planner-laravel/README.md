@@ -5,7 +5,7 @@ Maintained Laravel Router/Database Query Builder implementation of the [same sha
 For a standalone copy with the shared SQL and model, run this from a Lekalo core checkout:
 
 ```sh
-node scripts/materialize-reference-project.mjs laravel /absolute/new-planner-laravel
+cargo run --locked --manifest-path scripts/ci/Cargo.toml --bin materialize-reference-project -- laravel /absolute/new-planner-laravel
 ```
 
 Run `composer install --no-interaction --prefer-dist --no-scripts` in the exported directory. PHP >=8.3 with `pdo_pgsql` is required. Apply `schema.sql` then `seed.sql` to an isolated PostgreSQL `lekalo_reference` database with the synthetic `postgres` role and loopback-only trust authentication. Set `DB_HOST`, `DB_PORT` (default 56329), optionally `REFERENCE_NOW`, then run:

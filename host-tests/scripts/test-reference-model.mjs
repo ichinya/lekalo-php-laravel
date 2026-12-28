@@ -19,8 +19,8 @@ try {
   const ir = [];
   for (const target of ['node', 'laravel', 'brownfield']) {
     const output = join(home, target);
-    call(process.execPath, ['scripts/materialize-reference-project.mjs', target, output]);
-    call(process.execPath, ['scripts/materialize-reference-project.mjs', target, output], 1);
+    call('materialize-reference-project', [target, output]);
+    call('materialize-reference-project', [target, output], 1);
     if (target === 'brownfield') {
       assert.ok(existsSync(join(output, 'migrations/0000_tasks.sql')));
       assert.ok(!existsSync(join(output, 'schema.sql')), 'MySQL export must not contain the PostgreSQL planner schema');

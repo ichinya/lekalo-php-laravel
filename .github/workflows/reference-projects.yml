@@ -16,14 +16,13 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@1d9cfe4439407fa7298c3739ecd8e5c20294e5d9
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@7763f4e57da0ecb553bc9226d34394155cfff5bb
         with:
-          host: aad157638c0575e1dcea0da0bd13dffe0f1835d2
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-      - run: node scripts/external-tool.mjs --provision
-      - run: node scripts/materialize-reference-project.mjs laravel examples/planner-laravel
+          host: 806db45f04470cc8069e4a63722e4d9869f60982
+          node: 'true'
+          fixture-support: 'true'
+      - run: lekalo-external-tool --provision
+      - run: materialize-reference-project laravel examples/planner-laravel
       - run: node scripts/test-reference-projects.mjs --static
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -45,14 +44,13 @@ jobs:
     env:
       REFERENCE_TEST_FAULTS: '1'
     steps:
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@1d9cfe4439407fa7298c3739ecd8e5c20294e5d9
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@7763f4e57da0ecb553bc9226d34394155cfff5bb
         with:
-          host: aad157638c0575e1dcea0da0bd13dffe0f1835d2
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-      - run: node scripts/external-tool.mjs --provision
-      - run: node scripts/materialize-reference-project.mjs laravel examples/planner-laravel
+          host: 806db45f04470cc8069e4a63722e4d9869f60982
+          node: 'true'
+          fixture-support: 'true'
+      - run: lekalo-external-tool --provision
+      - run: materialize-reference-project laravel examples/planner-laravel
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'

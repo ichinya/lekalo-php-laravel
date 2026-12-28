@@ -41,7 +41,7 @@ assert.deepEqual(JSON.parse(receipt).sourcePackage, { id: 'lekalo-php-laravel', 
 const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'reference-source-')));
 try {
   const clean = join(scratch, 'laravel');
-  execFileSync(process.execPath, [join(root, 'scripts/materialize-reference-project.mjs'), 'laravel', clean]);
+  execFileSync('materialize-reference-project', ['laravel', clean], {cwd: root});
   const inventory = dir => files(dir).map(path => relative(dir, path)).sort();
   const expected = inventory(clean);
   assert.deepEqual(inventory(laravel), expected, 'Laravel export inventory drift');

@@ -21,7 +21,6 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { externalRoot } from "./external-tool.mjs";
 
 const require = createRequire(import.meta.url);
 let Ajv2020;
@@ -67,7 +66,7 @@ function canonicalJson(value) {
   return JSON.stringify(value);
 }
 
-const contracts = resolve(externalRoot("lekalo-php"), "contracts");
+const contracts = resolve(root, "tests/external/lekalo-php", "contracts");
 const readSchema = (name) => JSON.parse(readFileSync(resolve(contracts, name), "utf8"));
 const ajv = new Ajv2020({ strict: true, allErrors: true });
 
