@@ -33,6 +33,13 @@ function canonical(mixed $value): string
     return json_encode($value, JSON_FLAGS);
 }
 
+/** Whitespace is part of the digest for staged inputs and manifests. */
+function prettyJson(object|array $value, int $indent = 2): string
+{
+    $text = json_encode($value, JSON_FLAGS | JSON_PRETTY_PRINT);
+    return preg_replace_callback('/^ +/m', fn($m) => str_repeat(' ', intdiv(strlen($m[0]), 4) * $indent), $text) . "\n";
+}
+
 final class GateFailure extends RuntimeException
 {
     public function __construct(string $reason, public readonly mixed $detail)

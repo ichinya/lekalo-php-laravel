@@ -47,6 +47,20 @@ php scripts/test-laravel-migration-contracts.php
 обновляет `adapters/php-laravel/adapter.manifest.json` в копии хоста.
 CI сверяет результат с опубликованным манифестом побайтно.
 
+В этой же копии хоста проверьте генерацию PHP 8.3+ без установки
+зависимостей приложения. Каждый сценарий создаёт отдельную папку для
+входных данных и результата работы адаптера.
+
+```sh
+php -n scripts/test-php-laravel-scenario-bindings.php
+php -n scripts/test-php-laravel-types.php
+php -n scripts/test-php-laravel-operations.php
+```
+
+Параметр `--regen-goldens` у `test-php-laravel-types.php` создаёт
+отсутствующий файл эталонных хешей для разрешённой версии адаптера.
+Существующий файл всегда проверяется и остаётся без изменений.
+
 С собранным CLI в `LEKALO_BIN` можно отдельно проверить адаптер и
 переносимость правил. Второй сценарий сравнивает Laravel с независимым
 поставщиком фактов о маршрутах из файлов `.zen`.

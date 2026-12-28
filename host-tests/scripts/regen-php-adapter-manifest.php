@@ -34,9 +34,7 @@ gate(function (): array {
     $digest = packageDigest(withoutManifestDigest($manifest), [$entry->path => $bytes]);
     $manifest->integrity->packageDigest = $digest;
 
-    // The committed manifest uses two spaces per indentation level.
-    $text = preg_replace_callback('/^ +/m', fn($m) => str_repeat(' ', intdiv(strlen($m[0]), 2)),
-        json_encode($manifest, JSON_FLAGS | JSON_PRETTY_PRINT)) . "\n";
+    $text = prettyJson($manifest);
     requireCase(file_put_contents(MANIFEST, $text) === strlen($text), 'manifest-write', MANIFEST);
     return ['ok' => true, 'entryDigest' => $entry->digest, 'packageDigest' => $digest, 'bytes' => $entry->bytes];
 });

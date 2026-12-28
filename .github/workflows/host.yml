@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ichinya/lekalo-php
-          ref: ed576a0118c9f5fc49ffa7e873a2396cce06fc9b
+          ref: 90f9034be2d530d7b29c361d6f26c10abd95cdae
           path: .ci/lekalo-php
           persist-credentials: false
       - name: Provision PHP 8.3 (issue #54, visible setup step, no project install)
@@ -188,12 +188,15 @@ jobs:
         # compile exchange — needs PHP only, no vendor tree: generation
         # and verification never execute project code.
         timeout-minutes: 10
-        run: node scripts/test-php-laravel-scenario-bindings.mjs
+        run: php -n scripts/test-php-laravel-scenario-bindings.php
       - name: Run the PHP type generation gate (issue #58)
         # The closed mapping, the three custody modes, and the golden
         # digests over the shared Planner corpus — needs PHP only.
         timeout-minutes: 10
-        run: node scripts/test-php-laravel-types.mjs
+        run: php -n scripts/test-php-laravel-types.php
+      - name: Run the composed PHP operations gate (issue #59)
+        timeout-minutes: 10
+        run: php -n scripts/test-php-laravel-operations.php
       - name: Run the PHP type round-trip gate (issue #58)
         # Executable codec vectors over both corpora; the Mago leg
         # records an honest skip here (the real-toolchain leg runs it

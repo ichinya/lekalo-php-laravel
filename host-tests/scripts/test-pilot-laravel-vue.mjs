@@ -42,7 +42,8 @@ const legs = [
   {
     name: "php-laravel-operations",
     role: "command/query/policy/storage bindings generate and verify (13 stages)",
-    script: "scripts/test-php-laravel-operations.mjs",
+    script: "scripts/test-php-laravel-operations.php",
+    executable: "php",
     ajv: false,
   },
   {
