@@ -1,0 +1,13 @@
+{
+  "nativeNames": [
+    "Task",
+    "Commands.focus",
+    "Commands.edit"
+  ],
+  "registration": "Task::observe(",
+  "overflow": "function extra(",
+  "compiler": "php/8.3",
+  "observedVersion": "0.2.0",
+  "invalidDiagnostic": "lint-request",
+  "retainedRecords": 16
+}

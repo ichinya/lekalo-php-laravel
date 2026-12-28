@@ -133,6 +133,21 @@ php -n scripts/test-php-laravel-adapter.php
 php -n scripts/test-portable-laravel.php
 ```
 
+## Проверка AI lint
+
+В подготовленной копии хоста с собранным CLI и доступным PHP запустите
+проверку коллектора Laravel. Для этой команды достаточно Rust и PHP.
+
+```sh
+cargo run --locked --manifest-path scripts/contracts/Cargo.toml --bin protocol-schema-tool -- ai-lint-adapter php-laravel php --check
+```
+
+Проверка сравнивает результаты прямого вызова и установленного адаптера,
+проверяет регистрацию наблюдателя и повторяет сканирование с 32 и 33
+позициями в исходнике. В обоих случаях должны сохраниться 16 записей.
+Для осознанного обновления эталона используйте `--write-goldens` вместо
+`--check` и проверьте изменения перед переносом в пакет.
+
 ## Проверки Planner, Worklog и Task Links
 
 Из корня подготовленной Git-копии хоста с собранным CLI запустите проверки

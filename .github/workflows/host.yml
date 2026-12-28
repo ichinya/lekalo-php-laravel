@@ -21,9 +21,9 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@7763f4e57da0ecb553bc9226d34394155cfff5bb
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@41b8b1ec1e3cd2655ac744dcaa1cfeeb75f915a2
         with:
-          host: d6b20abc997a5efeb043e646b980120096e48e99
+          host: 37db906eaa873f0b2763eb867bdb33afb73502d4
           node: 'true'
           fixture-support: 'true'
       - uses: actions/checkout@v7
@@ -82,12 +82,6 @@ jobs:
           set -euo pipefail
           lekalo-external-tool --build-services
           cargo build --locked -p lekalo-cli --bins
-      - name: Provision exact Ajv 8.20.0 outside the checkout (issues #32, #48)
-        run: |
-          set -euo pipefail
-          npm install --prefix "$RUNNER_TEMP/lekalo-ajv-8.20.0" --ignore-scripts --no-audit --no-fund --no-save ajv@8.20.0
-          export NODE_PATH="$RUNNER_TEMP/lekalo-ajv-8.20.0/node_modules"
-          test "$(node -p "require('ajv/package.json').version")" = "8.20.0"
       - name: Provision the Linux process confinement backend
         if: runner.os == 'Linux'
         run: |
@@ -130,9 +124,7 @@ jobs:
           ./php -n -r 'exit(PHP_VERSION === "8.3.37" && extension_loaded("tokenizer") && extension_loaded("pdo_sqlite") ? 0 : 1);'
           echo "$php_dir" >> "$GITHUB_PATH"
       - name: Check the candidate lint collector against the host evidence contract
-        env:
-          LEKALO_AJV_NODE_PATH: ${{ runner.temp }}/lekalo-ajv-8.20.0/node_modules
-        run: node scripts/test-ai-lint-adapter.mjs
+        run: cargo run --locked --manifest-path scripts/contracts/Cargo.toml --bin protocol-schema-tool -- ai-lint-adapter php-laravel php --check
       - name: Check Planner model neutrality and Task Links contracts (issues 114 and 52)
         run: |
           set -euo pipefail
@@ -223,6 +215,12 @@ jobs:
           # The SDK gate creates its Go module in a disposable directory.
           # There is no repository-root dependency file to use as a cache key.
           cache: false
+      - name: Provision Ajv 8.20.0 for the Laravel and Vue tutorial
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/lekalo-ajv-8.20.0" --ignore-scripts --no-audit --no-fund --no-save ajv@8.20.0
+          export NODE_PATH="$RUNNER_TEMP/lekalo-ajv-8.20.0/node_modules"
+          test "$(node -p "require('ajv/package.json').version")" = "8.20.0"
       - name: "Provision the locked tutorial Vue runtime"
         run: |
           npm install --prefix "$RUNNER_TEMP/lekalo-client-sdk-vue" --ignore-scripts --no-audit --no-fund --no-save typescript@5.9.3 @vue/compiler-sfc@3.4.38
@@ -276,7 +274,7 @@ jobs:
           --health-cmd="pg_isready -U postgres -d lekalo"
           --health-interval=10s --health-timeout=5s --health-retries=20
     steps:
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@7763f4e57da0ecb553bc9226d34394155cfff5bb
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@41b8b1ec1e3cd2655ac744dcaa1cfeeb75f915a2
         with:
           host: df670253e4befdf9891b0c44c7f647168e9bec2b
       - name: Provision pinned external integration packages
@@ -319,7 +317,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@7763f4e57da0ecb553bc9226d34394155cfff5bb
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@41b8b1ec1e3cd2655ac744dcaa1cfeeb75f915a2
         with:
           host: 07125552430cb9b6024a76a3731efa982a3e836c
           fixture-support: 'true'
@@ -359,7 +357,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@7763f4e57da0ecb553bc9226d34394155cfff5bb
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@41b8b1ec1e3cd2655ac744dcaa1cfeeb75f915a2
         with:
           host: df670253e4befdf9891b0c44c7f647168e9bec2b
       - name: Install the pinned PHP packages and compatibility artifact
