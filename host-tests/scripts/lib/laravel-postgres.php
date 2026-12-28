@@ -25,11 +25,12 @@ final class Postgres
             $probe = ['pg_isready', ...$this->connection, '-d', $this->database];
         } else {
             try {
-                [$exit, $out] = run(['docker', 'info', '--format', 'ok'], HOST, seconds: 30);
+                // The pinned Alpine image needs a Linux daemon, including on Windows hosts.
+                [$exit, $out] = run(['docker', 'info', '--format', '{{.OSType}}'], HOST, seconds: 30);
             } catch (RuntimeException) {
                 return false;
             }
-            if ($exit !== 0 || !str_contains($out, 'ok')) {
+            if ($exit !== 0 || trim($out) !== 'linux') {
                 return false;
             }
             $name = 'lekalo-issue57-' . bin2hex(random_bytes(10));
@@ -201,7 +202,7 @@ function postgresChecks(): bool
     $db = new Postgres();
     try {
         if (!$db->connect()) {
-            echo json_encode(['stage' => 'postgres-skip', 'reason' => 'no postgres service configured and docker unavailable'], JSON_FLAGS), "\n";
+            echo json_encode(['stage' => 'postgres-skip', 'reason' => 'no postgres service configured and no Linux Docker engine available'], JSON_FLAGS), "\n";
             return false;
         }
         $version = $db->sql("SELECT current_setting('server_version');", database: 'postgres');
