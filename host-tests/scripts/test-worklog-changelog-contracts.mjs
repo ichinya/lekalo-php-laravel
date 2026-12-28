@@ -13,7 +13,7 @@
 // scan additionally rejects duplicate JSON keys, which a parsed-value
 // representation cannot see. Read-only; run from the repo root.
 
-import "./registry-union.mjs";
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import {
@@ -27,6 +27,13 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const unionBase = process.env.LEKALO_UNION_BASE;
+execFileSync("cargo", [
+  "run", "--quiet", "--locked", "--manifest-path", "scripts/ci/Cargo.toml",
+  "--bin", "ci-registry-union", "--", ...(unionBase ? ["--base", unionBase] : []),
+], { cwd: root });
 
 const require = createRequire(import.meta.url);
 let Ajv2020;
@@ -47,7 +54,6 @@ if (ajvVersion !== "8.20.0") {
   process.exit(1);
 }
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const project = "tests/fixtures/pilot/worklog-changelog/model";
 const read = (relative) => JSON.parse(readFileSync(resolve(root, relative), "utf8"));
 const readText = (relative) => readFileSync(resolve(root, relative), "utf8");
@@ -250,7 +256,6 @@ if (!/"schemaVersion"[^}]*"schemaVersion"/.test(duplicateVector.replace(/\n/g, "
 //    the scenario corpus pins the exact IR and Model digests. A missing
 //    binary degrades loudly (the skip is visible in the exit summary
 //    and on stderr); a present binary with drifted pins fails.
-const { execFileSync } = await import("node:child_process");
 const resolveBinary = () => {
   if (process.env.LEKALO_BIN) return process.env.LEKALO_BIN;
   const windows = resolve(root, "target/debug/lekalo.exe");
@@ -597,6 +602,7 @@ if (engine) {
     try {
       const stdout = execFileSync(binary, args, {
         cwd: root,
+        env: { ...process.env, LEKALO_PILOT_PROFILES: join(root, "adapters/pilots") },
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
       });
