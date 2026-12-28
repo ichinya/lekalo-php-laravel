@@ -10,7 +10,7 @@ Framework-пакет Laravel для [Lekalo](https://github.com/ichinya/lekalo),
 
 ## Переносимые правила
 
-Для исходников PHP используйте `lekalo-php` с поддержкой `php.static-router/v1`. Поле `compatibility.runtimes` намеренно опущено, чтобы тот же контракт работал с независимым источником фактов `http.routes/v1`. Этот случай проверяет `test-portable-laravel.mjs`.
+Для исходников PHP используйте `lekalo-php` с поддержкой `php.static-router/v1`. Поле `compatibility.runtimes` намеренно опущено, чтобы тот же контракт работал с независимым источником фактов `http.routes/v1`. Этот случай проверяет `test-portable-laravel.php`.
 
 В конфигурации компонента укажите `rules: [gh/ichinya/lekalo-php-laravel]`. Публичный пакет версии 0.3.0 поставляет `contracts/http.json`. Правило `health-route` требует маршрут `GET /health` и проверяет все записи списка. Каждая запись содержит HTTP-метод в верхнем регистре и путь от корня без пробельных символов. Другой runtime может применять те же правила, если он выдаёт факты `http.routes/v1` вида `{"routes":[{"method":"GET","path":"/health"}]}`. Новая версия пакета проверяется при явном обновлении пина через `lekalo runtime lock`.
 
@@ -46,6 +46,15 @@ php scripts/test-laravel-migration-contracts.php
 После пересборки адаптера команда `php -n scripts/regen-php-adapter-manifest.php`
 обновляет `adapters/php-laravel/adapter.manifest.json` в копии хоста.
 CI сверяет результат с опубликованным манифестом побайтно.
+
+С собранным CLI в `LEKALO_BIN` можно отдельно проверить адаптер и
+переносимость правил. Второй сценарий сравнивает Laravel с независимым
+поставщиком фактов о маршрутах из файлов `.zen`.
+
+```sh
+php -n scripts/test-php-laravel-adapter.php
+php -n scripts/test-portable-laravel.php
+```
 
 ## Композиция с PHP runtime
 

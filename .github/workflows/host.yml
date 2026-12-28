@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ichinya/lekalo-php
-          ref: 504ff1840b1ba157b14d075a097a88371a974172
+          ref: ed576a0118c9f5fc49ffa7e873a2396cce06fc9b
           path: .ci/lekalo-php
           persist-credentials: false
       - name: Provision PHP 8.3 (issue #54, visible setup step, no project install)
@@ -182,7 +182,7 @@ jobs:
         # real on Linux, and on macOS/Windows reports the platform's
         # confinement limitation as an explicit, logged skip.
         timeout-minutes: 10
-        run: node scripts/test-php-laravel-adapter.mjs
+        run: php -n scripts/test-php-laravel-adapter.php
       - name: Run the PHP scenario binding custody gate (issue #56)
         # Scaffold-once and checked-binding semantics over the pure
         # compile exchange — needs PHP only, no vendor tree: generation
@@ -237,7 +237,7 @@ jobs:
         timeout-minutes: 10
         run: node scripts/test-php-laravel-parity.mjs
       - name: Check cross-runtime rule portability
-        run: node --test scripts/test-portable-laravel.mjs
+        run: php -n scripts/test-portable-laravel.php
       - name: Provision the pinned Go toolchain for the client-SDK gate (issue #72)
         uses: actions/setup-go@v7
         with:
