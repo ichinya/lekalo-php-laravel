@@ -49,7 +49,8 @@ const legs = [
   {
     name: "php-laravel-routes",
     role: "the HTTP/OpenAPI projection serves the runtime battery (9 stages)",
-    script: "scripts/test-php-laravel-routes.mjs",
+    script: "scripts/test-php-laravel-routes.php",
+    executable: "php",
     ajv: false,
   },
   {
@@ -72,7 +73,8 @@ const legs = [
   {
     name: "php-laravel-native-gates",
     role: "the Composer/Laravel native gate planning battery (zero-spawn legs)",
-    script: "scripts/test-php-laravel-native-gates.mjs",
+    script: "scripts/test-php-laravel-native-gates.php",
+    executable: "php",
     ajv: false,
   },
   {

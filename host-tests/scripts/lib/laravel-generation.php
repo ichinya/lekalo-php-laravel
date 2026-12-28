@@ -10,6 +10,7 @@ use function Lekalo\Tests\Host\{run, sandbox};
 require_once __DIR__ . '/laravel-manifest.php';
 require_once HOST . '/tests/external/lekalo-php/tests/host-process.php';
 
+const PLANNER = HOST . '/tests/fixtures/php-laravel/planner';
 const IR_PATH = '.lekalo/cache/ir/planner.json';
 const MINIMAL_IR = HOST . '/tests/fixtures/adapter-conformance/inputs/ir-minimal.json';
 const TYPE_INPUT = 'lekalo/types/planner.types.json';
@@ -50,6 +51,25 @@ function request(string $operation, string $seed, ?string $input = null, bool $t
         $request += ['target' => 'php-laravel', 'profile' => 'default'];
     }
     return $request + ['request_id' => 'req-' . hash('sha256', $seed)];
+}
+
+function copyFixture(string $from, string $to, bool $skipVendor = false): void
+{
+    if (!is_dir($to)) {
+        requireCase(mkdir($to, 0700, true), 'mkdir', $to);
+    }
+    foreach (scandir($from) as $name) {
+        if ($name === '.' || $name === '..' || ($skipVendor && $name === 'vendor')) {
+            continue;
+        }
+        $file = "$from/$name";
+        requireCase(!is_link($file), 'fixture-link', $file);
+        if (is_dir($file)) {
+            copyFixture($file, "$to/$name");
+        } else {
+            requireCase(copy($file, "$to/$name"), 'copy-fixture', $file);
+        }
+    }
 }
 
 function project(array $files, callable $test): mixed
@@ -130,4 +150,22 @@ final class Project
     {
         return $this->call(request($operation, $seed, $path))->result->findings;
     }
+}
+
+function loadClassmap(Project $project, string $family): void
+{
+    // Load the generated classes in isolation, without Composer or a project autoloader.
+    $loader = <<<'CODE'
+    $map = require 'classmap.php';
+    foreach ($map as $relative) {
+        require $relative;
+    }
+    $loaded = array_filter(array_keys($map), fn($class) =>
+        class_exists($class) || interface_exists($class) || enum_exists($class));
+    echo count($loaded) . '/' . count($map);
+    exit($map !== [] && count($loaded) === count($map) ? 0 : 1);
+    CODE;
+    [$exit, $stdout, $stderr] = run([$project->php, '-n', '-r', $loader],
+        "$project->root/$family", '', 60);
+    requireCase($exit === 0 && preg_match('~^\d+/\d+$~D', $stdout) === 1, 'load-classmap', [$stdout, $stderr]);
 }

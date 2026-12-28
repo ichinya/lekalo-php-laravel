@@ -24,10 +24,10 @@ manifest is the source of truth, and the planner verifies both.
 
 Drivers:
 
-- `scripts/test-php-laravel-native-gates.mjs` — the acceptance harness
+- `scripts/test-php-laravel-native-gates.php` — the acceptance harness
   (targeted selection, exactly-once suites, hostile decoder probes,
-  stale-custody zero-spawn refusals, release-full fallback, closed
-  contract validation, and the Rust `native run` parity leg when
+  stale-custody zero-spawn refusals, release-full fallback,
+  planner field and digest checks, and the Rust `native run` parity leg when
   `LEKALO_BIN` is built).
 - The confined execution of these gates is the qualified host runner
   (`crates/lekalo-core/src/native_gate/runner.rs`) plus its test

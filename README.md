@@ -55,24 +55,49 @@ CI сверяет результат с опубликованным маниф�
 php -n scripts/test-php-laravel-scenario-bindings.php
 php -n scripts/test-php-laravel-types.php
 php -n scripts/test-php-laravel-operations.php
+php -n scripts/test-php-laravel-native-gates.php
 ```
 
 Параметр `--regen-goldens` у `test-php-laravel-types.php` создаёт
 отсутствующий файл эталонных хешей для разрешённой версии адаптера.
 Существующий файл всегда проверяется и остаётся без изменений.
 
-Для проверки сценариев в Laravel установите зависимости тестового
+Для проверки маршрутов и сценариев в Laravel установите зависимости тестового
 приложения по его `composer.lock` в подготовленной копии хоста.
 
 ```sh
 composer install --working-dir=tests/fixtures/php-laravel/planner --no-interaction --prefer-dist --no-plugins --no-scripts
+php -n scripts/test-php-laravel-routes.php
 php -n scripts/test-php-laravel-scenario-tests.php
 ```
 
-Проверка запускает Testo в отдельных копиях приложения. Она сверяет
+Проверка маршрутов отправляет запросы через HTTP-ядро Laravel и сверяет
+ответы и изменения в SQLite. Проверка сценариев запускает Testo в отдельных копиях приложения. Она сверяет
 отчёты шести сценариев и отредактированного теста, версии инструментов
 и хеш `composer.lock`. Отдельные прогоны проверяют потерю события и
 ошибку при запуске приложения.
+
+Планирование нативных команд работает с отключёнными функциями запуска
+процессов. Проверяются выбор команд, ссылки на пакеты и хеши планов.
+Если CLI собран, `native run` дополнительно проверяет план и возвращает
+ожидаемый отказ в исполнении. Проверка фактического запуска в изолированной
+среде пока пропускается.
+
+Для проверки миграций подготовьте CLI и SQL-провайдер в копии хоста.
+
+```sh
+lekalo-external-tool --build-services
+cargo build -p lekalo-cli --locked
+php -n scripts/test-php-laravel-migrations.php
+```
+
+Задайте `LEKALO_MIGRATIONS_PGHOST` для тестового PostgreSQL. При необходимости
+укажите `LEKALO_MIGRATIONS_PGPORT`, `LEKALO_MIGRATIONS_PGUSER`,
+`LEKALO_MIGRATIONS_PGPASSWORD` и `LEKALO_MIGRATIONS_PGDATABASE`.
+Нужны `psql` и `pg_isready`. Проверка создаёт свои схемы и удаляет их
+после запуска. Если заданный сервер недоступен, проверка завершается ошибкой.
+Без настроенного сервера проверка использует временный контейнер PostgreSQL 16.
+Если Docker также недоступен, этап исполнения SQL отмечается пропущенным.
 
 С собранным CLI в `LEKALO_BIN` можно отдельно проверить адаптер и
 переносимость правил. Второй сценарий сравнивает Laravel с независимым

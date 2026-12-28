@@ -214,7 +214,7 @@ jobs:
         # leg stays pending its operator/CI provisioning (research doc
         # section 8.5) and never fakes a pass.
         timeout-minutes: 10
-        run: node scripts/test-php-laravel-native-gates.mjs
+        run: php -n scripts/test-php-laravel-native-gates.php
       - name: Run the Laratesto scenario E2E gate (issue #56)
         timeout-minutes: 10
         run: php -n scripts/test-php-laravel-scenario-tests.php
@@ -224,14 +224,14 @@ jobs:
         # the Today/focus endpoints through the generated surface over
         # the real HTTP kernel (the provisioned vendor tree above).
         timeout-minutes: 15
-        run: node scripts/test-php-laravel-routes.mjs
+        run: php -n scripts/test-php-laravel-routes.php
       - name: Run the Laravel migration pipeline gate (issue #57)
         # The pipeline stages (CLI goldens, PHP artifacts, custody)
         # run wherever the repo's gates run; the PostgreSQL execution
         # stage uses the docker engine available on the runner and
         # records an explicit skip when it is absent — never a pass.
         timeout-minutes: 15
-        run: node scripts/test-php-laravel-migrations.mjs
+        run: php -n scripts/test-php-laravel-migrations.php
       - name: Run the Node/Laravel scenario parity gate (issue #56)
         # Both backends run the same committed scenario corpus under
         # their real runners; the durable run records must normalize to
@@ -302,20 +302,12 @@ jobs:
     steps:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@7763f4e57da0ecb553bc9226d34394155cfff5bb
         with:
-          host: 806db45f04470cc8069e4a63722e4d9869f60982
-          node: 'true'
-          fixture-support: 'true'
+          host: df670253e4befdf9891b0c44c7f647168e9bec2b
       - name: Provision pinned external integration packages
-        run: |
-          lekalo-external-tool --provision
-          echo "LEKALO_TYPESCRIPT_ROOT=$(lekalo-external-tool lekalo-typescript)" >> "$GITHUB_ENV"
+        run: lekalo-external-tool --provision
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         if: runner.environment == 'github-hosted'
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24.x
-          package-manager-cache: false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
@@ -344,7 +336,7 @@ jobs:
         run: |
           set -euo pipefail
           cargo build -p lekalo-cli --locked
-          node scripts/test-php-laravel-migrations.mjs
+          php -n scripts/test-php-laravel-migrations.php
 
   worklog-changelog-pilot:
     name: Worklog-changelog pilot binary gates (issue #51)

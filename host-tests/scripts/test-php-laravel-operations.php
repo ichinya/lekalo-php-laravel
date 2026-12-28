@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Lekalo\Laravel\Tests;
 
-use function Lekalo\Tests\Host\run;
-
 require_once __DIR__ . '/lib/laravel-generation.php';
 
 const INPUTS = HOST . '/tests/fixtures/php-laravel/operations/inputs';
@@ -108,20 +106,7 @@ function generatedSurface(Project $project): void
     requireCase(str_contains($query, 'public function handle(\Lekalo\Generated\Operations\Planner\CountFocusedInput $input, \Lekalo\Generated\Operations\ActorContext $actor): \Lekalo\Generated\Types\Planner\TaskState')
         && str_contains($query, 'return $this->focusedCounter->count($input, $actor);'), 'query-surface');
 
-    // Load the generated classes in isolation, without Composer or a project autoloader.
-    $loader = <<<'CODE'
-    $map = require 'classmap.php';
-    foreach ($map as $relative) {
-        require $relative;
-    }
-    $loaded = array_filter(array_keys($map), fn($class) =>
-        class_exists($class) || interface_exists($class) || enum_exists($class));
-    echo count($loaded) . '/' . count($map);
-    exit(count($loaded) === count($map) ? 0 : 1);
-    CODE;
-    [$exit, $stdout, $stderr] = run([getenv('LEKALO_PHP') ?: 'php', '-n', '-r', $loader],
-        "$project->root/" . OPERATIONS, '', 60);
-    requireCase($exit === 0 && preg_match('~^\d+/\d+$~D', $stdout) === 1, 'load-classmap', [$stdout, $stderr]);
+    loadClassmap($project, OPERATIONS);
     requireCase(str_contains($project->read(OPERATIONS . '/classmap.php'), 'FocusTaskHandler'), 'classmap-entry');
 }
 

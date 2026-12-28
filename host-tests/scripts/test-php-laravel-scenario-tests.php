@@ -8,7 +8,6 @@ use function Lekalo\Tests\Host\{findTool, run, sandbox};
 
 require_once __DIR__ . '/lib/laravel-generation.php';
 
-const PLANNER = HOST . '/tests/fixtures/php-laravel/planner';
 const SCENARIOS = HOST . '/tests/fixtures/orchestration/project/lekalo/scenarios';
 const GENERATED = 'src/generated/php-laravel/scenario-tests';
 const RECORDS = '.lekalo/import/scenario-runs';
@@ -17,25 +16,6 @@ const HAPPY = 'planner.scenario.focus_happy';
 const SCAFFOLDED = 'planner.scenario.focus_scaffolded';
 const TEST_FILE = 'tests/lekalo/scenario-tests/planner/' . SCAFFOLDED . '.test.php';
 const PORT = 'tests/Support/PlannerPort.php';
-
-function copyFixture(string $from, string $to): void
-{
-    if (!is_dir($to)) {
-        requireCase(mkdir($to, 0700, true), 'mkdir', $to);
-    }
-    foreach (scandir($from) as $name) {
-        if ($name === '.' || $name === '..') {
-            continue;
-        }
-        $file = "$from/$name";
-        requireCase(!is_link($file), 'fixture-link', $file);
-        if (is_dir($file)) {
-            copyFixture($file, "$to/$name");
-        } else {
-            requireCase(copy($file, "$to/$name"), 'copy-fixture', $file);
-        }
-    }
-}
 
 function planner(string $php, callable $test): void
 {
