@@ -60,7 +60,8 @@ const legs = [
   {
     name: "mago",
     role: "the Mago analysis gate (fake suite; set LEKALO_MAGO for the real toolchain)",
-    script: "scripts/test-mago-integration.mjs",
+    script: "scripts/test-mago-integration.php",
+    executable: "php",
     args: ["--fake"],
     ajv: false,
     // When the pinned Mago toolchain is provisioned, the real suite is
@@ -128,7 +129,7 @@ function magoOnPath() {
 for (const leg of legQueue) {
   const started = Date.now();
   const env = { ...process.env };
-  const child = spawnSync(process.execPath, [join(repoRoot, ...leg.script.split("/")), ...(leg.args ?? [])], {
+  const child = spawnSync(leg.executable ?? process.execPath, [join(repoRoot, ...leg.script.split("/")), ...(leg.args ?? [])], {
     cwd: repoRoot,
     encoding: "utf8",
     timeout: 900_000,

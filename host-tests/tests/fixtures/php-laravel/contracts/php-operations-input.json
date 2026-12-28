@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "lekalo/php-operations-input/v0.4.0",
+  "identity": "dev.lekalo.php-operations-input@0.4.0",
+  "projectId": "planner",
+  "irDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "typesInputDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "operations": [
+    {
+      "id": "planner.count_focused",
+      "kind": "query",
+      "mode": "checked",
+      "entry": {
+        "fqn": "App\\LekaloOperations\\CountFocusedHandler",
+        "method": "handle",
+        "path": "app/count_focused_handler.php"
+      },
+      "errors": [
+        "planner.store_unavailable"
+      ]
+    }
+  ]
+}

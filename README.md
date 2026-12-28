@@ -25,8 +25,27 @@ Framework-пакет Laravel для [Lekalo](https://github.com/ichinya/lekalo),
 | `src/laravel-lint.php` | Eloquent-факты lint (базовый класс модели). |
 | `src/{scenario-emit,route-emit,native-policy,native-plan}.php` | Эмиттер Laratesto-тестов, Illuminate-роутер, Composer/artisan execution policy и планировщик native-гейтов. |
 | `composer-gates-policy.json` | Composer execution policy (custody-байты подтверждений; verbatim встраивается в единый артефакт). |
-| `tests/laravel.php` | Сюита пакета: 41 проверка — регистрация в `lekalo-php`, matrix, раннеры, lint-факты, полиси и юнит-ноги эмиттера миграций (перенесены из сюиты протокола монорепы). |
+| `tests/laravel.php` | Сюита пакета: 42 проверки — регистрация в `lekalo-php`, matrix, раннеры, lint-факты, полиси и юнит-ноги эмиттера миграций (перенесены из сюиты протокола монорепы). |
 | `lekalo.php-build.json` | Манифест сборки PHP-провайдера: принадлежащие пакету модули, Composer policy и совместимый provider API. |
+
+## Манифест и контракты Laravel
+
+В подготовленной копии хоста с файлами из `host-test-paths.json` выполните
+следующие команды. Для проверки схем нужны PHP 8.3+ и Composer. Версия
+`opis/json-schema` закреплена в `tests/contracts/composer.lock` пакета
+`lekalo-php`. Зависимости устанавливаются только для тестов.
+
+```sh
+php -n scripts/test-adapter-manifest-golden.php
+composer install --working-dir=tests/external/lekalo-php/tests/contracts --no-plugins --no-scripts
+php scripts/test-php-types-contracts.php
+php scripts/test-php-operations-contracts.php
+php scripts/test-laravel-migration-contracts.php
+```
+
+После пересборки адаптера команда `php -n scripts/regen-php-adapter-manifest.php`
+обновляет `adapters/php-laravel/adapter.manifest.json` в копии хоста.
+CI сверяет результат с опубликованным манифестом побайтно.
 
 ## Композиция с PHP runtime
 
@@ -48,7 +67,7 @@ checkout. Пересекающиеся capability families двух providers о
 GA) вместе с языковым адаптером; хост-интерпретатор не нужен.
 
 ```sh
-php -n tests/laravel.php          # 41 проверка; резолвит ../lekalo-php/src или LEKALO_PHP_SRC
+php -n tests/laravel.php          # 42 проверки; резолвит ../lekalo-php/src или LEKALO_PHP_SRC
 scripts/version-matrix.sh         # сюита на php 8.0…8.6 через docker
 ```
 

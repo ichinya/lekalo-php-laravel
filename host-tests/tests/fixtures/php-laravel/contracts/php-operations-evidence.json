@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "lekalo/php-operations-evidence/v0.4.0",
+  "identity": "dev.lekalo.php-operations-evidence@0.4.0",
+  "projectId": "planner",
+  "irDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "operationsInputDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "producer": {
+    "tool": "mago",
+    "version": "1.0.0",
+    "receiptPath": ".lekalo/import/mago/receipt.json",
+    "receiptDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "sources": [
+    {
+      "path": "app/focus_task_handler.php",
+      "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "operations": [
+    {
+      "id": "planner.focus_task",
+      "fqn": "App\\LekaloOperations\\FocusTaskHandler",
+      "method": "handle",
+      "path": "app/FocusTaskHandler.php",
+      "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "constructor": [
+        {
+          "name": "tasks",
+          "type": "App\\Repositories\\TaskRepository"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "input",
+          "type": "FocusTaskInput",
+          "required": true
+        }
+      ],
+      "returnType": "void",
+      "publicMethods": [
+        "handle"
+      ]
+    }
+  ]
+}

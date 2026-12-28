@@ -29,46 +29,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ichinya/lekalo-php
-          ref: 0173ee5e49a7334ca2811bd634784bd8260c085c
+          ref: 504ff1840b1ba157b14d075a097a88371a974172
           path: .ci/lekalo-php
           persist-credentials: false
-      - name: Select the PHP companion checkout for integration
-        run: |
-          cp .ci/lekalo-php/host-tests/scripts/test-mago-integration.mjs scripts/test-mago-integration.mjs
-          node --input-type=module <<'NODE'
-          import {appendFileSync} from 'node:fs';
-          import {resolve} from 'node:path';
-          const packages = JSON.parse(process.env.LEKALO_EXTERNAL_TOOLS);
-          packages['lekalo-php'] = resolve('.ci/lekalo-php');
-          appendFileSync(process.env.GITHUB_ENV, `LEKALO_EXTERNAL_TOOLS=${JSON.stringify(packages)}\n`);
-          NODE
-      - name: Provision pinned external integration packages
-        run: |
-          lekalo-external-tool --provision
-          echo "LEKALO_TYPESCRIPT_ROOT=$(lekalo-external-tool lekalo-typescript)" >> "$GITHUB_ENV"
-      - name: Use physical temporary paths for synthetic project fixtures
-        run: |
-          node --input-type=module <<'NODE'
-          import {appendFileSync, realpathSync} from 'node:fs';
-          import {tmpdir} from 'node:os';
-          // The native Windows resolver also expands 8.3 names.
-          const root = realpathSync.native(tmpdir());
-          for (const name of ['TEMP', 'TMP', 'TMPDIR']) {
-            appendFileSync(process.env.GITHUB_ENV, `${name}=${root}\n`);
-          }
-          NODE
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: host-compatibility
-          cache-on-failure: false
-      - name: Build the pinned host and its selected fixture services
-        shell: bash
-        run: |
-          set -euo pipefail
-          lekalo-external-tool --build-services
-          cargo build --locked -p lekalo-cli --bins
-          node -e 'const p=require("node:path"), fs=require("node:fs"), ext=process.platform==="win32"?".exe":""; for(const [k,n] of [["LEKALO_BIN","lekalo"],["LEKALO_DEBUG_BIN","lekalo"],["LEKALO_SDK_ORACLE","adapter-sdk-oracle"]]) fs.appendFileSync(process.env.GITHUB_ENV,k+"="+p.resolve("target/debug/"+n+ext)+"\n")'
       - name: Provision PHP 8.3 (issue #54, visible setup step, no project install)
         uses: shivammathur/setup-php@v2
         with:
@@ -80,6 +43,45 @@ jobs:
           # platform extensions; every dependency-free suite is unaffected.
           extensions: mbstring, openssl, pdo_sqlite, sqlite3, tokenizer, xml, dom, xmlwriter, ctype, fileinfo, iconv, session
         id: php
+      - name: Select the PHP companion checkout for integration
+        run: |
+          cp .ci/lekalo-php/host-tests/scripts/test-mago-integration.php scripts/
+          php -n -r '
+            $packages = json_decode(getenv("LEKALO_EXTERNAL_TOOLS"), true, 512, JSON_THROW_ON_ERROR);
+            $packages["lekalo-php"] = realpath(".ci/lekalo-php");
+            $json = json_encode($packages, JSON_THROW_ON_ERROR);
+            file_put_contents(getenv("GITHUB_ENV"), "LEKALO_EXTERNAL_TOOLS=$json\n", FILE_APPEND);
+          '
+      - name: Provision pinned external integration packages
+        run: |
+          lekalo-external-tool --provision
+          echo "LEKALO_TYPESCRIPT_ROOT=$(lekalo-external-tool lekalo-typescript)" >> "$GITHUB_ENV"
+      - name: Set physical paths for fixtures and host binaries
+        run: php -n .ci/lekalo-php/scripts/host-environment.php
+      - name: Verify the shipped manifest and reproduce its exact bytes
+        run: |
+          php -n scripts/test-adapter-manifest-golden.php
+          php -n scripts/regen-php-adapter-manifest.php
+          cmp .ci/candidate/host-tests/adapters/php-laravel/adapter.manifest.json adapters/php-laravel/adapter.manifest.json
+      - name: Check PHP types, operations and Laravel migration contracts
+        env:
+          COMPOSER_VENDOR_DIR: ${{ runner.temp }}/lekalo-php-schemas
+        run: |
+          composer install --working-dir=.ci/lekalo-php/tests/contracts --no-plugins --no-scripts --no-interaction --no-progress
+          php scripts/test-php-types-contracts.php
+          php scripts/test-php-operations-contracts.php
+          php scripts/test-laravel-migration-contracts.php
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: host-compatibility
+          cache-on-failure: false
+      - name: Build the pinned host and its selected fixture services
+        shell: bash
+        run: |
+          set -euo pipefail
+          lekalo-external-tool --build-services
+          cargo build --locked -p lekalo-cli --bins
       - name: Provision exact Ajv 8.20.0 outside the checkout (issues #32, #48)
         run: |
           set -euo pipefail
@@ -157,7 +159,6 @@ jobs:
           }
           NODE
           cargo run --locked --manifest-path scripts/contracts/Cargo.toml --bin foundation-contract-gates -- task-links-contracts
-          node scripts/test-adapter-manifest-golden.mjs
           node scripts/test-task-links-scenarios.mjs
           node scripts/test-task-links-outbox.mjs
           node scripts/test-task-links-impact-portability.mjs
@@ -175,10 +176,6 @@ jobs:
             LEKALO_TASKLINKS_NATIVE_DB="$RUNNER_TEMP/tasklinks-native/provisioned.sqlite" \
             node scripts/test-task-links-native.mjs
           test -f "$RUNNER_TEMP/tasklinks-native/provisioned.sqlite.qualified.json"
-      - name: Run the PHP types contract gate (issue #58)
-        env:
-          LEKALO_AJV_NODE_PATH: ${{ runner.temp }}/lekalo-ajv-8.20.0/node_modules
-        run: node scripts/test-php-types-contracts.mjs
       - name: Run the PHP/Laravel adapter suite (issue #54)
         # Runs on every OS: the PHP unit suites and packaging gate run
         # wherever PHP runs; the confined conformance battery proves for
@@ -239,13 +236,8 @@ jobs:
         # mutation.
         timeout-minutes: 10
         run: node scripts/test-php-laravel-parity.mjs
-      - name: Check Laravel schemas and cross-runtime rule portability
-        run: |
-          export LEKALO_AJV_NODE_PATH="$(node -p 'require("node:path").join(process.env.RUNNER_TEMP,"lekalo-ajv-8.20.0/node_modules")')"
-          export NODE_PATH="$LEKALO_AJV_NODE_PATH"
-          node scripts/test-php-operations-contracts.mjs
-          node scripts/test-laravel-migration-contracts.mjs
-          node --test scripts/test-portable-laravel.mjs
+      - name: Check cross-runtime rule portability
+        run: node --test scripts/test-portable-laravel.mjs
       - name: Provision the pinned Go toolchain for the client-SDK gate (issue #72)
         uses: actions/setup-go@v7
         with:

@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "lekalo/php-operations-map/v0.4.0",
+  "identity": "dev.lekalo.php-operations-map@0.4.0",
+  "projectId": "planner",
+  "adapter": {
+    "id": "lekalo-target-php-laravel",
+    "version": "0.2.0",
+    "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "digests": {
+    "ir": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "input": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "typesInput": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "operations": [
+    {
+      "id": "planner.focus_task",
+      "kind": "command",
+      "mode": "managed",
+      "recipe": "single-entity-update",
+      "entry": {
+        "fqn": "Lekalo\\Generated\\Operations\\Planner\\FocusTaskHandler",
+        "method": "handle",
+        "path": "planner/focus_task/handler.php"
+      },
+      "input": {
+        "fqn": "Lekalo\\Generated\\Types\\Planner\\FocusTaskInput"
+      },
+      "errors": [
+        {
+          "id": "planner.task_not_found",
+          "fqn": "Lekalo\\Generated\\Operations\\Planner\\Errors\\TaskNotFoundError"
+        }
+      ],
+      "ports": [
+        {
+          "name": "TaskRepository",
+          "role": "repository",
+          "entity": "planner.task"
+        },
+        {
+          "name": "TransactionPort",
+          "role": "transactions"
+        }
+      ],
+      "policy": "planner.deny_bulk_focus",
+      "transaction": "required",
+      "effects": [
+        "planner.update_task"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "planner/focus_task/handler.php",
+      "role": "handler",
+      "lifecycle": "generated",
+      "operation": "planner.focus_task",
+      "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

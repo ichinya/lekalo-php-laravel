@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "lekalo/php-types-map/v0.4.0",
+  "identity": "dev.lekalo.php-types-map@0.4.0",
+  "adapter": {
+    "id": "lekalo-target-php-laravel",
+    "version": "0.2.0"
+  },
+  "projectId": "planner",
+  "custody": "managed",
+  "namespacePrefix": "Lekalo\\Generated\\Types",
+  "generatedRoot": ".lekalo/generated/php-laravel/types",
+  "digests": {
+    "ir": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "input": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+  },
+  "types": [
+    {
+      "semanticId": "planner.task_state",
+      "kind": "enum",
+      "fqn": "Lekalo\\Generated\\Types\\Planner\\TaskState",
+      "path": "planner/task_state.php",
+      "values": [
+        {
+          "case": "Backlog",
+          "value": "backlog"
+        }
+      ],
+      "codec": "Lekalo\\Generated\\Types\\Planner\\TaskState"
+    },
+    {
+      "semanticId": "planner.task",
+      "kind": "entity",
+      "fqn": "Lekalo\\Generated\\Types\\Planner\\TaskDto",
+      "path": "planner/task_dto.php",
+      "fields": [
+        {
+          "name": "task_id",
+          "property": "taskId",
+          "type": {
+            "leaf": "planner.task_id"
+          },
+          "presence": "required-nonnull",
+          "nullable": false
+        }
+      ],
+      "codec": "Lekalo\\Generated\\Types\\Planner\\TaskDtoCodec"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "planner/task_dto.php",
+      "fqn": "Lekalo\\Generated\\Types\\Planner\\TaskDto",
+      "role": "type",
+      "semanticId": "planner.task"
+    }
+  ]
+}
