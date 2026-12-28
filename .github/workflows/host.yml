@@ -337,6 +337,8 @@ jobs:
           fi
           psql --version
           pg_isready --version
+      - name: Build the storage provider for migration planning
+        run: lekalo-external-tool --build-services
       - name: Build the locked CLI and run the migration pipeline gate
         env:
           LEKALO_MIGRATIONS_PGHOST: localhost
