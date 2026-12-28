@@ -30,7 +30,9 @@ const legs = [
   {
     name: "model-neutrality",
     role: "the semantic planner model carries no target-specific concepts",
-    script: "scripts/test-planner-model-neutrality.mjs",
+    executable: "cargo",
+    args: ["run", "--quiet", "--locked", "--manifest-path", "scripts/contracts/Cargo.toml",
+      "--bin", "foundation-contract-gates", "--", "planner-model-neutrality"],
     ajv: false,
   },
   {
@@ -133,7 +135,8 @@ function magoOnPath() {
 for (const leg of legQueue) {
   const started = Date.now();
   const env = { ...process.env };
-  const child = spawnSync(leg.executable ?? process.execPath, [join(repoRoot, ...leg.script.split("/")), ...(leg.args ?? [])], {
+  const args = leg.script ? [join(repoRoot, ...leg.script.split("/")), ...(leg.args ?? [])] : leg.args;
+  const child = spawnSync(leg.executable ?? process.execPath, args, {
     cwd: repoRoot,
     encoding: "utf8",
     timeout: 900_000,

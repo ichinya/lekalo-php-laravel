@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@7763f4e57da0ecb553bc9226d34394155cfff5bb
         with:
-          host: 806db45f04470cc8069e4a63722e4d9869f60982
+          host: d6b20abc997a5efeb043e646b980120096e48e99
           node: 'true'
           fixture-support: 'true'
       - uses: actions/checkout@v7
@@ -97,10 +97,10 @@ jobs:
       - name: Load the CI-only AppArmor launcher prerequisite
         if: runner.os == 'Linux'
         id: apparmor
-        timeout-minutes: 1
+        timeout-minutes: 5
         run: |
           set -euo pipefail
-          bash .github/ci/bwrap-apparmor.sh load
+          cargo run --manifest-path scripts/ci/Cargo.toml --locked --bin ci-apparmor -- load
       - name: Verify the Linux namespace backend before adapter probes
         if: runner.os == 'Linux'
         run: /usr/bin/bwrap --unshare-all --ro-bind / / --dev /dev --proc /proc /bin/true
@@ -133,37 +133,12 @@ jobs:
         env:
           LEKALO_AJV_NODE_PATH: ${{ runner.temp }}/lekalo-ajv-8.20.0/node_modules
         run: node scripts/test-ai-lint-adapter.mjs
-      - name: Run the task-links pilot gates (issue #52)
-        env:
-          LEKALO_AJV_NODE_PATH: ${{ runner.temp }}/lekalo-ajv-8.20.0/node_modules
+      - name: Check Planner model neutrality and Task Links contracts (issues 114 and 52)
         run: |
           set -euo pipefail
-          node --input-type=module <<'NODE'
-          import {appendFileSync, readFileSync, writeFileSync} from 'node:fs';
-          const cargoPath = 'crates/lekalo-core/Cargo.toml';
-          const toml = readFileSync(cargoPath, 'utf8');
-          if (/^\s*autotests\s*=\s*false\b/m.test(toml)) {
-            let extra = '';
-            for (const [name, pattern, repl] of [
-              ['task_links', /^use crate::CWD_LOCK;$/m, 'static CWD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());'],
-              ['task_links_execution', /^use crate::CWD_LOCK as CWD;$/m, 'static CWD: std::sync::Mutex<()> = std::sync::Mutex::new(());'],
-            ]) {
-              const standalone = `tests/${name}_standalone.rs`;
-              const src = readFileSync(`crates/lekalo-core/tests/${name}.rs`, 'utf8').replace(pattern, repl);
-              writeFileSync(`crates/lekalo-core/${standalone}`, src);
-              if (!toml.includes(`name = "${name}"`)) {
-                extra += `\n[[test]]\nname = "${name}"\npath = "${standalone}"\n`;
-              }
-            }
-            if (extra) appendFileSync(cargoPath, extra);
-          }
-          NODE
-          cargo run --locked --manifest-path scripts/contracts/Cargo.toml --bin foundation-contract-gates -- task-links-contracts
-          node scripts/test-task-links-scenarios.mjs
-          node scripts/test-task-links-outbox.mjs
-          node scripts/test-task-links-impact-portability.mjs
-          node scripts/test-task-links-native.mjs
-          node scripts/test-task-links-public-evidence.mjs
+          cargo run --locked --manifest-path scripts/contracts/Cargo.toml --bin foundation-contract-gates -- planner-model-neutrality
+          cargo run --locked --manifest-path scripts/contracts/Cargo.toml --bin foundation-contract-gates -- task-links-contracts --with-engine
+          php -n scripts/test-task-links-native.php
       - name: Run the provisioned task-links native gate (issue #52)
         # Executes the Rust/SQLite battery and the locked maintained Laravel
         # port in synchronized/killed/restarted worker processes. Only the live
@@ -174,7 +149,7 @@ jobs:
           set -euo pipefail
           LEKALO_TASKLINKS_NATIVE=1 \
             LEKALO_TASKLINKS_NATIVE_DB="$RUNNER_TEMP/tasklinks-native/provisioned.sqlite" \
-            node scripts/test-task-links-native.mjs
+            php scripts/test-task-links-native.php
           test -f "$RUNNER_TEMP/tasklinks-native/provisioned.sqlite.qualified.json"
       - name: Run the PHP/Laravel adapter suite (issue #54)
         # Runs on every OS: the PHP unit suites and packaging gate run
@@ -254,6 +229,7 @@ jobs:
       - name: Replay the Laravel and Vue tutorial in a disposable copy (issue #105)
         timeout-minutes: 20
         env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/scripts/contracts/target
           NODE_PATH: ${{ runner.temp }}/lekalo-ajv-8.20.0/node_modules
         run: |
           set -euo pipefail
@@ -269,7 +245,7 @@ jobs:
         timeout-minutes: 1
         run: |
           set -euo pipefail
-          bash .github/ci/bwrap-apparmor.sh remove
+          cargo run --manifest-path scripts/ci/Cargo.toml --locked --bin ci-apparmor -- remove
           test "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)" = 1
           if sudo grep -Eq '^lekalo-ci-bwrap(-child)? ' /sys/kernel/security/apparmor/profiles; then
             exit 1
@@ -345,7 +321,7 @@ jobs:
     steps:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@7763f4e57da0ecb553bc9226d34394155cfff5bb
         with:
-          host: 806db45f04470cc8069e4a63722e4d9869f60982
+          host: d6b20abc997a5efeb043e646b980120096e48e99
           node: 'true'
           fixture-support: 'true'
       - uses: dtolnay/rust-toolchain@stable
@@ -381,7 +357,7 @@ jobs:
           NODE_PATH="$LEKALO_AJV_NODE_PATH" node scripts/test-worklog-changelog-pilot.mjs --target go --profile permissive --case all
           NODE_PATH="$LEKALO_AJV_NODE_PATH" node scripts/test-worklog-changelog-impact.mjs
           NODE_PATH="$LEKALO_AJV_NODE_PATH" node scripts/test-worklog-changelog-admission.mjs
-          node scripts/test-worklog-changelog-neutrality.mjs
+          cargo run --locked --manifest-path scripts/contracts/Cargo.toml --bin foundation-contract-gates -- worklog-changelog-neutrality
 
   mago-real:
     name: Mago generated types (issue #58)

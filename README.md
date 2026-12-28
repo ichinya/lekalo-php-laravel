@@ -121,6 +121,30 @@ php -n scripts/test-php-laravel-adapter.php
 php -n scripts/test-portable-laravel.php
 ```
 
+## Проверки Planner, Worklog и Task Links
+
+Из корня подготовленной Git-копии хоста с собранным CLI запустите проверки
+моделей и сценариев. Для Worklog нужен набор файлов `fixture-support` из
+SDK. Проверка нейтральности читает исходники генераторов как текст.
+
+```sh
+cargo run --locked --manifest-path scripts/contracts/Cargo.toml --bin foundation-contract-gates -- planner-model-neutrality
+cargo run --locked --manifest-path scripts/contracts/Cargo.toml --bin foundation-contract-gates -- worklog-changelog-neutrality
+cargo run --locked --manifest-path scripts/contracts/Cargo.toml --bin foundation-contract-gates -- task-links-contracts --with-engine
+php -n scripts/test-task-links-native.php
+```
+
+Флаг `--write` после `planner-model-neutrality` обновляет отчёт в копии
+хоста после успешной проверки. Без отдельной базы PHP сообщает
+`pending-provisioning`. Для проверки восстановления SQLite и реальных
+воркеров Laravel на Linux установите зависимости Planner по файлу блокировки
+и запустите PHP с расширением PDO SQLite.
+
+```sh
+composer install --no-interaction --prefer-dist --no-scripts --working-dir tests/fixtures/php-laravel/planner
+LEKALO_TASKLINKS_NATIVE=1 LEKALO_TASKLINKS_NATIVE_DB="$(mktemp -d)/provisioned.sqlite" php scripts/test-task-links-native.php
+```
+
 ## Композиция с PHP runtime
 
 ```sh
