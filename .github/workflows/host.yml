@@ -21,14 +21,14 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@41b8b1ec1e3cd2655ac744dcaa1cfeeb75f915a2
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@daf457f27067db6de2c42ddac751154949c8a592
         with:
-          host: d26af53a9b2a37aabe013500baf20131c5fa7f6e
+          host: 3eb85351e5784a8bc0ddca4c2af23da282173618
           node: 'true'
       - uses: actions/checkout@v7
         with:
           repository: ichinya/lekalo-php
-          ref: 90f9034be2d530d7b29c361d6f26c10abd95cdae
+          ref: 400c1f8da268736971fbd0f945f332b201b73bdd
           path: .ci/lekalo-php
           persist-credentials: false
       - name: Provision PHP 8.3 (issue #54, visible setup step, no project install)

@@ -1,8 +1,5 @@
 [
   "adapters/php-laravel/adapter.manifest.json",
-  "crates/lekalo-cli/tests/package_adoption.rs",
-  "crates/lekalo-cli/tests/php_types_pipeline.rs",
-  "crates/lekalo-core/tests/php_laravel_kernel.rs",
   "scripts/lib/laravel-contracts.php",
   "scripts/lib/laravel-docs.php",
   "scripts/lib/laravel-generation.php",
