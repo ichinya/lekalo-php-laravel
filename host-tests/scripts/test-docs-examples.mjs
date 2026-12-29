@@ -13,6 +13,7 @@ const args = process.argv.slice(2);
 assert.ok(args.length === 0 || args.join(" ") === "--static" || (args.length === 2 && args[0] === "--lane" && args[1] === "planner"), "unknown docs gate arguments");
 const lane = args[1] ?? "portable";
 const registry = JSON.parse(text("tests/fixtures/docs/examples.json"));
+const LARAVEL_PILOT = "php scripts/test-pilot-laravel-vue.php";
 const CHECKS = new Set(["ir","validation","init","inspect","impact","context","contract-update","contract-coverage-missing","contract-check","contract-attach","native-tests","lock","generate-check","verify","trace-validate","trace-export","provider","authority","privacy","provenance","planner-chain","mysql-observed","laravel-vue","typescript","http","mysql"]);
 const exact = (object, fields) => assert.deepEqual(Object.keys(object).sort(), [...fields].sort(), "unknown/missing replay metadata field");
 function validateRegistry(value) {
@@ -38,6 +39,17 @@ function validateRegistry(value) {
       assert.ok([0,1].includes(command.exit));
       assert.equal(command.stream,command.exit===0?"stdout":"stderr");
       assert.ok(CHECKS.has(command.check),"unknown semantic check");
+      if (row.id === "laravel-vue-native" || command.check === "laravel-vue") {
+        assert.equal(row.id, "laravel-vue-native");
+        assert.equal(row.lane, "planner");
+        assert.equal(row.fixture, "repository");
+        assert.equal(row.write, false);
+        assert.equal(row.commands.length, 1);
+        assert.equal(command.check, "laravel-vue");
+        assert.equal(command.exit, 0);
+        assert.equal(command.line, LARAVEL_PILOT);
+        continue;
+      }
       if (command.line.startsWith("cargo ")) assert.equal(row.lane, "portable");
       assert.match(command.line,/^(lekalo|node|cargo) [a-zA-Z0-9_./ :=\-]+$/,"argv must be literal tokens; no shell/interpolation");
     }
@@ -51,7 +63,7 @@ function validateBlocks(value, read = readTutorial) {
   for(const document of P0) {
     for(const block of fences(read(document).replaceAll("\r\n","\n"))) {
       if(["text illustrative","mermaid diagram"].includes(block.info)) {
-        if(block.info === "text illustrative") assert.ok(!/^(?:lekalo|node|npm|cargo) /m.test(block.body),"runnable command cannot be illustrative");
+        if(block.info === "text illustrative") assert.ok(!/^(?:lekalo|node|npm|cargo|php) /m.test(block.body),"runnable command cannot be illustrative");
         continue;
       }
       const match = /^sh docs-(example|setup)=([a-z0-9-]+)$/.exec(block.info);
@@ -220,7 +232,7 @@ function repositoryCopy() {
 }
 function run(cwd,line,expected=0,stream="stdout") {
   const [program,...argv]=line.split(" ");
-  const executable=program==="lekalo"?bin:process.execPath;
+  const executable = line === LARAVEL_PILOT ? "php" : program === "lekalo" ? bin : process.execPath;
   const result=spawnSync(executable,argv,{cwd,env:childEnv,encoding:"utf8",timeout:900000,maxBuffer:32*1024*1024});
   // Errors print only a stable step token, never raw tool output or paths.
   if(result.status!==expected) {
@@ -271,9 +283,14 @@ function check(kind,output,cwd) {
       assert.ok(value.stageDetails.every(x=>x.ok));
     }
     if(kind==="laravel-vue") {
-      assert.ok(value.legs===9 || value.legs===10);
-      assert.ok(value.results.every(x=>x.ok));
-      for(const leg of ["observed-baseline","php-laravel-ui","php-laravel-scenario-tests","php-laravel-parity"]) assert.equal(value.results.find(x=>x.leg===leg)?.ok,true);
+      assert.equal(value.gate, "pilot-laravel-vue");
+      const expected = ["model-neutrality", "observed-baseline", "php-laravel-operations",
+        "php-laravel-routes", "php-laravel-ui", "mago"];
+      if (value.legs === 10) expected.push("mago-real");
+      expected.push("php-laravel-native-gates", "php-laravel-scenario-tests", "php-laravel-parity");
+      assert.equal(value.legs, expected.length);
+      assert.deepEqual(value.results.map(row => row.leg), expected);
+      assert.ok(value.results.every(row => row.ok === true));
     }
     return;
   }

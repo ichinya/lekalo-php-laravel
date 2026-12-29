@@ -102,6 +102,21 @@ node tests/external/lekalo-typescript/scripts/test-observed-baseline.mjs
 node scripts/test-php-laravel-parity.mjs
 ```
 
+Все девять этапов пилота Laravel и Vue можно пройти одной командой.
+Сначала выполните шаги подготовки из [проверки совместимости](.github/workflows/host.yml).
+Помимо PHP и Composer нужны Rust, Go и Node.js с доступными через `NODE_PATH`
+Ajv 8.20.0, TypeScript 5.9.3 и `@vue/compiler-sfc` 3.4.38.
+
+```sh
+php scripts/test-pilot-laravel-vue.php
+```
+
+Пилот запускает Node.js для проверки эталона, интерфейса Vue и сравнения
+с Laravel. Если Mago доступен в `PATH` или задан через `LEKALO_MAGO`,
+проверка настоящего инструмента добавляется сразу после проверки на
+сохранённых данных. При первой ошибке пилот останавливается и выводит
+отчёт JSON в stderr.
+
 Планирование нативных команд работает с отключёнными функциями запуска
 процессов. Проверяются выбор команд, ссылки на пакеты и хеши планов.
 Если CLI собран, `native run` дополнительно проверяет план и возвращает
