@@ -99,20 +99,34 @@ php -n scripts/test-php-laravel-scenario-tests.php
 
 ```sh
 node tests/external/lekalo-typescript/scripts/test-observed-baseline.mjs
-node scripts/test-php-laravel-parity.mjs
+php scripts/test-php-laravel-parity.php
 ```
 
 Все девять этапов пилота Laravel и Vue можно пройти одной командой.
 Сначала выполните шаги подготовки из [проверки совместимости](.github/workflows/host.yml).
 Помимо PHP и Composer нужны Rust, Go и Node.js с доступными через `NODE_PATH`
-Ajv 8.20.0, TypeScript 5.9.3 и `@vue/compiler-sfc` 3.4.38.
+Ajv 8.20.0, TypeScript 5.9.3, Vue и `@vue/compiler-sfc` 3.4.38, `vue-tsc` 3.1.8.
 
 ```sh
 php scripts/test-pilot-laravel-vue.php
 ```
 
-Пилот запускает Node.js для проверки эталона, интерфейса Vue и сравнения
-с Laravel. Если Mago доступен в `PATH` или задан через `LEKALO_MAGO`,
+Сценарии Node.js запускает `lekalo-typescript`. PHP проверяет состав шагов
+по исходным сценариям и сравнивает отчёты обоих раннеров. Параметр
+`--emit-evidence FILE` сохраняет результат для сверки с эталоном.
+Проверку интерфейса можно запустить отдельно командой
+`node tests/external/lekalo-typescript/scripts/test-planner-ui.mjs`.
+
+Для [эталонных HTTP-приложений](.github/workflows/reference-projects.yml)
+используйте `php scripts/test-reference-projects.php`. В режиме `--static`
+проверяются только исходники. Живой прогон требует расширений PHP
+`curl` и `pdo_pgsql`, Node.js 24 и отдельной локальной базы
+`lekalo_reference`. **Между сценариями очищаются планы и квитанции.**
+Режим `--extraction` дополнительно проверяет пересылку запросов чтения
+через роль PostgreSQL `reference_reader` и отказ в записи.
+
+В пилоте Mago проверяется на сохранённых данных.
+Если Mago доступен в `PATH` или задан через `LEKALO_MAGO`,
 проверка настоящего инструмента добавляется сразу после проверки на
 сохранённых данных. При первой ошибке пилот останавливается и выводит
 отчёт JSON в stderr.

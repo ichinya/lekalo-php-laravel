@@ -196,7 +196,7 @@ void refresh;
               type="button"
               data-action="complete"
               :disabled="!canComplete(row) || pendingComplete.has(row.planning_id)"
-              :aria-disabled="!canComplete(row) ? 'already completed' : undefined"
+              :title="!canComplete(row) ? 'already completed' : undefined"
               @click="complete(row, 'e2e-' + row.planning_id)"
             >
               Complete

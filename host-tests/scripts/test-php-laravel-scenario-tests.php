@@ -4,42 +4,13 @@ declare(strict_types=1);
 
 namespace Lekalo\Laravel\Tests;
 
-use function Lekalo\Tests\Host\{findTool, run, sandbox};
+use function Lekalo\Tests\Host\{findTool, run};
 
-require_once __DIR__ . '/lib/laravel-generation.php';
+require_once __DIR__ . '/lib/laravel-scenarios.php';
 
-const SCENARIOS = HOST . '/tests/fixtures/orchestration/project/lekalo/scenarios';
-const GENERATED = 'src/generated/php-laravel/scenario-tests';
-const RECORDS = '.lekalo/import/scenario-runs';
 const CUSTODY = '.lekalo/import/toolchain/php-laravel.json';
-const HAPPY = 'planner.scenario.focus_happy';
 const SCAFFOLDED = 'planner.scenario.focus_scaffolded';
 const TEST_FILE = 'tests/lekalo/scenario-tests/planner/' . SCAFFOLDED . '.test.php';
-const PORT = 'tests/Support/PlannerPort.php';
-
-function planner(string $php, callable $test): void
-{
-    sandbox([], function (string $root) use ($php, $test) {
-        $project = new Project(realpath($root), $php);
-        copyFixture(PLANNER, $project->root);
-        copyFixture(SCENARIOS, "$project->root/lekalo/scenarios");
-        $project->write(IR_PATH, file_get_contents(MINIMAL_IR));
-        $test($project);
-    });
-}
-
-/** Three support files, a generated test and its map. */
-function generateScenario(Project $project, string $id): array
-{
-    [$dry, $apply] = $project->generate("lekalo/scenarios/$id.json", "$id.json");
-    requireCase(preg_match('/^plan-[0-9a-f]{64}$/D', $dry->evidence->plan_id) === 1, 'plan-id', $id);
-    requireCase(count($dry->writes) === 5 && canonical($apply->writes) === canonical($dry->writes), 'writes', $id);
-    foreach ($dry->writes as $entry) {
-        requireCase(str_starts_with($entry->path, GENERATED . '/'), 'scenario-scope', $entry->path);
-        requireCase(digest($project->read($entry->path)) === $entry->sha256, 'write-digest', $entry->path);
-    }
-    return [$dry->evidence->plan_id, canonical($dry->writes)];
-}
 
 function editScaffold(Project $project): void
 {
@@ -63,15 +34,6 @@ function editScaffold(Project $project): void
     requireCase(!in_array(TEST_FILE, $paths, true), 'scaffold-replanned');
     requireCase(in_array(substr(TEST_FILE, 0, -4) . '.map.json', $paths, true), 'missing-scaffold-map');
     requireCase($project->read(TEST_FILE) === $edited, 'scaffold-overwritten');
-}
-
-function testo(Project $project, bool $expectSuccess = true): string
-{
-    // An ANSI color prefix can join the first digit of the skip count on CI.
-    $command = [$project->php, 'vendor/bin/testo', 'run', '--config', 'testo.php', '--suite=Laravel', '--no-ansi'];
-    [$exit, $out, $err] = run($command, $project->root, seconds: 300, maxOutputBytes: 64 * 1024 * 1024);
-    requireCase($expectSuccess ? $exit === 0 : $exit > 0, 'testo-exit', [$exit, substr($out . $err, 0, 4000)]);
-    return $out . $err;
 }
 
 function checkRecord(Project $project, string $id): void
@@ -178,11 +140,7 @@ function positive(Suite $suite, Project $project): void
 function missingEvent(Project $project): void
 {
     generateScenario($project, HAPPY);
-    $source = $project->read(PORT);
-    $original = 'return array_map(static fn (array $e): array => [...$e], $this->emissionLog);';
-    $edited = str_replace($original, 'return [];', $source, $count);
-    requireCase($count === 1, 'port-mutation');
-    $project->write(PORT, $edited);
+    liePhpPort($project);
     testo($project, false);
     $record = document("$project->root/" . RECORDS . '/' . HAPPY . '.json');
     requireCase(array_filter($record->assertions, fn($row) => $row->step_id === 'emitted' && $row->outcome === 'fail') !== [],

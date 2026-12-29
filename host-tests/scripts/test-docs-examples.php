@@ -131,7 +131,10 @@ function checkDependencies(): void
 
     // The Vue example uses a different compiler from the authoring adapter.
     $paths = [__DIR__ . '/node_modules', HOST . '/node_modules', ...explode(PATH_SEPARATOR, (string) getenv('NODE_PATH'))];
-    foreach (['ajv' => '8.20.0', 'typescript' => '5.9.3', '@vue/compiler-sfc' => '3.4.38'] as $name => $version) {
+    $screen = document(HOST . '/tests/fixtures/php-laravel/routes/ui/package.json');
+    $pins = ['typescript' => '5.9.3', '@vue/compiler-sfc' => '3.4.38', 'vue' => '3.4.38', 'vue-tsc' => '3.1.8'];
+    requireCase(canonical($screen->devDependencies) === canonical((object) $pins), 'planner-screen-pins');
+    foreach (['ajv' => '8.20.0'] + $pins as $name => $version) {
         $found = null;
         foreach ($paths as $path) {
             if ($path !== '' && is_file("$path/$name/package.json")) {

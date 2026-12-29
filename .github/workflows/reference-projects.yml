@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@41b8b1ec1e3cd2655ac744dcaa1cfeeb75f915a2
         with:
-          host: 467be5f50349e6f23c3dea2fd9670d73703f9505
+          host: d26af53a9b2a37aabe013500baf20131c5fa7f6e
       - run: lekalo-external-tool --provision
       - run: materialize-reference-project laravel examples/planner-laravel
       - run: materialize-reference-project --check-source
@@ -43,15 +43,16 @@ jobs:
     steps:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@41b8b1ec1e3cd2655ac744dcaa1cfeeb75f915a2
         with:
-          host: 467be5f50349e6f23c3dea2fd9670d73703f9505
+          host: d26af53a9b2a37aabe013500baf20131c5fa7f6e
           node: 'true'
-          fixture-support: 'true'
       - run: lekalo-external-tool --provision
       - run: materialize-reference-project laravel examples/planner-laravel
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           tools: composer
+          extensions: curl, pdo_pgsql
+      - run: php -n scripts/test-reference-projects.php --static
       - name: Cache npm and Composer downloads
         uses: actions/cache@v5
         with:
@@ -69,11 +70,11 @@ jobs:
       - name: Start the isolated PostgreSQL and HTTP applications
         run: docker compose -p lekalo-reference-109 -f examples/compose.yaml up -d --build
       - name: Execute the same corpus on Node and Laravel, including actual concurrency and mutant refusal
-        run: node scripts/test-reference-projects.mjs
+        run: php scripts/test-reference-projects.php
       - name: Extract the read-only query module
         run: docker compose -p lekalo-reference-109 -f examples/compose.yaml -f examples/extraction.compose.yaml up -d
       - name: Re-run corpus and enforce read-only boundaries
-        run: node scripts/test-reference-projects.mjs --extraction
+        run: php scripts/test-reference-projects.php --extraction
       - name: Diagnostics
         if: failure()
         run: docker compose -p lekalo-reference-109 -f examples/compose.yaml -f examples/extraction.compose.yaml logs --no-color --tail 100

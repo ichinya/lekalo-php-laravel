@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@41b8b1ec1e3cd2655ac744dcaa1cfeeb75f915a2
         with:
-          host: 3f8926b5846eb9443831c6adeafe4cc75a7e2da9
+          host: d26af53a9b2a37aabe013500baf20131c5fa7f6e
           node: 'true'
       - uses: actions/checkout@v7
         with:
@@ -206,7 +206,9 @@ jobs:
         # identical semantic row tuples, including the shared failing
         # mutation.
         timeout-minutes: 10
-        run: node scripts/test-php-laravel-parity.mjs
+        run: |
+          php scripts/test-php-laravel-parity.php --emit-evidence "$RUNNER_TEMP/comparison.json"
+          cmp tests/fixtures/pilot/equivalence/node-laravel.scenario-comparison.json "$RUNNER_TEMP/comparison.json"
       - name: Check cross-runtime rule portability
         run: php -n scripts/test-portable-laravel.php
       - name: Provision the pinned Go toolchain for the client-SDK gate (issue #72)
@@ -224,7 +226,7 @@ jobs:
           test "$(node -p "require('ajv/package.json').version")" = "8.20.0"
       - name: "Provision the locked tutorial Vue runtime"
         run: |
-          npm install --prefix "$RUNNER_TEMP/lekalo-client-sdk-vue" --ignore-scripts --no-audit --no-fund --no-save typescript@5.9.3 @vue/compiler-sfc@3.4.38
+          npm install --prefix "$RUNNER_TEMP/lekalo-client-sdk-vue" --ignore-scripts --no-audit --no-fund --no-save typescript@5.9.3 @vue/compiler-sfc@3.4.38 vue@3.4.38 vue-tsc@3.1.8
       - name: Replay the Laravel and Vue tutorial in a disposable copy (issue #105)
         timeout-minutes: 20
         env:

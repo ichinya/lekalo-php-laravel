@@ -52,7 +52,7 @@ function pilotSteps(): iterable
     ];
     yield 'php-laravel-ui' => [
         'the generated/checked TS client, the maintained Vue screen, and the E2E bindings (6 stages)',
-        ['node', 'scripts/test-php-laravel-ui.mjs'],
+        ['node', 'tests/external/lekalo-typescript/scripts/test-planner-ui.mjs'],
     ];
     $mago = [PHP_BINARY, 'scripts/test-mago-integration.php'];
     $role = 'the Mago analysis gate (fake suite; set LEKALO_MAGO for the real toolchain)';
@@ -75,12 +75,12 @@ function pilotSteps(): iterable
     ];
     yield 'php-laravel-parity' => [
         'the neutral node/laravel equivalence over the same corpus (6 scenarios)',
-        ['node', 'scripts/test-php-laravel-parity.mjs'],
+        [PHP_BINARY, 'scripts/test-php-laravel-parity.php'],
     ];
 }
 
 $note = available(['node', '--require', 'ajv/dist/2020.js', '-']) ? ''
-    : ' (warning: ajv is not reachable through NODE_PATH - the ui leg will refuse; provision Ajv 8.20.0, typescript, and @vue/compiler-sfc outside the checkout as CI does)';
+    : ' (warning: ajv is not reachable through NODE_PATH - the ui leg will refuse; provision Ajv 8.20.0, TypeScript, Vue, vue-tsc, and @vue/compiler-sfc outside the checkout as CI does)';
 $results = [];
 foreach (pilotSteps() as $name => [$role, $command]) {
     $start = hrtime(true);
