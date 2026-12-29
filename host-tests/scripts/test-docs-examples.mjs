@@ -273,7 +273,7 @@ function check(kind,output,cwd) {
     if(kind==="laravel-vue") {
       assert.ok(value.legs===9 || value.legs===10);
       assert.ok(value.results.every(x=>x.ok));
-      for(const leg of ["php-laravel-ui","php-laravel-scenario-tests","php-laravel-parity"]) assert.equal(value.results.find(x=>x.leg===leg)?.ok,true);
+      for(const leg of ["observed-baseline","php-laravel-ui","php-laravel-scenario-tests","php-laravel-parity"]) assert.equal(value.results.find(x=>x.leg===leg)?.ok,true);
     }
     return;
   }

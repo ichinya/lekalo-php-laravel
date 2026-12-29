@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@41b8b1ec1e3cd2655ac744dcaa1cfeeb75f915a2
         with:
-          host: 37db906eaa873f0b2763eb867bdb33afb73502d4
+          host: b391e49e3c65e06d045a1bdb99c6103e82cff704
           node: 'true'
           fixture-support: 'true'
       - uses: actions/checkout@v7

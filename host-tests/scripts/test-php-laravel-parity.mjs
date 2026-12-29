@@ -19,17 +19,16 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  generateScenario, lieNodePort, materializeNodeProject, runGeneratedTests,
+} from "../tests/external/lekalo-typescript/scripts/lib/planner-scenarios.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..");
-const typescriptRoot = join(repoRoot, "tests", "external", "lekalo-typescript");
-const nodeAdapterPath = join(typescriptRoot, "adapters", "node-typescript", "adapter.mjs");
 const phpAdapterPath = join(repoRoot, "adapters", "php-laravel", "adapter.php");
-const nodeFixture = join(typescriptRoot, "tests", "fixtures", "orchestration", "project");
 const phpFixture = join(repoRoot, "tests", "fixtures", "php-laravel", "planner");
 const scenarioHome = join(repoRoot, "tests", "fixtures", "orchestration", "project", "lekalo", "scenarios");
 const irEvidence = join(repoRoot, "tests", "fixtures", "adapter-conformance", "inputs", "ir-minimal.json");
-const NODE_SCENARIO_DIR = "src/generated/node-typescript/scenario-tests";
 const RUN_RECORD_DIR = join(".lekalo", "import", "scenario-runs");
 // Issue #114: the corpus grew to six scenarios — the four issue-#47
 // legs plus the authorization leg (focus_denied) and the transaction
@@ -82,113 +81,6 @@ function ensureVendor() {
         "; run the operator bootstrap (composer install --no-interaction --prefer-dist --no-scripts) outside verification, then re-run this harness",
     );
   }
-}
-
-// --- node-typescript backend -----------------------------------------------
-
-function writeNodeProfile(root) {
-  const profile = {
-    id: "scenario-fixture",
-    mode: "observed",
-    target: "node-typescript",
-    readRoots: [
-      { path: "lekalo", kind: "tree" },
-      { path: ".lekalo", kind: "tree" },
-      { path: "src", kind: "tree" },
-    ],
-    exclusions: [],
-    provenance: {
-      origin: "declared",
-      revision: "issue-56-parity-0001",
-      disposition: "public-fixture",
-    },
-  };
-  const path = join(root, "scenario.profile.json");
-  writeFileSync(path, JSON.stringify(profile));
-  return path;
-}
-
-function materializeNodeProject(root) {
-  mkdirSync(join(root, "lekalo"), { recursive: true });
-  cpSync(join(nodeFixture, "lekalo", "test-port.json"), join(root, "lekalo", "test-port.json"));
-  mkdirSync(join(root, "lekalo", "scenarios"), { recursive: true });
-  cpSync(scenarioHome, join(root, "lekalo", "scenarios"), { recursive: true });
-  mkdirSync(join(root, ".lekalo", "cache", "ir"), { recursive: true });
-  cpSync(irEvidence, join(root, ".lekalo", "cache", "ir", "planner.json"));
-  mkdirSync(join(root, "src", "testing"), { recursive: true });
-  cpSync(join(nodeFixture, "src", "testing", "port.mjs"), join(root, "src", "testing", "port.mjs"));
-  cpSync(
-    join(nodeFixture, "src", "testing", "port.selftest.mjs"),
-    join(root, "src", "testing", "port.selftest.mjs"),
-  );
-  writeFileSync(join(root, "package.json"), JSON.stringify({ type: "module", private: true }));
-  return writeNodeProfile(root);
-}
-
-function nodeAdapterCall(root, profilePath, request) {
-  const result = spawnSync(
-    process.execPath,
-    [nodeAdapterPath, "--lekalo-project-profile-json", readFileSync(profilePath, "utf8")],
-    { cwd: root, input: JSON.stringify(request), encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 120_000 },
-  );
-  if (result.status !== 0) {
-    throw new Error(`node adapter exited ${result.status}: ${result.stderr.slice(0, 2000)}`);
-  }
-  const lines = result.stdout.split("\n").filter((line) => line.trim().startsWith("{"));
-  const envelope = JSON.parse(lines[lines.length - 1]);
-  if (envelope.status !== "ok") {
-    throw new Error(`node adapter refused ${request.operation}: ${JSON.stringify(envelope.error)}`);
-  }
-  return envelope;
-}
-
-function nodeGenerate(root, profilePath, scenarioFile) {
-  const base = {
-    protocol: "lekalo.target/v1",
-    protocol_version: "0.3.2",
-    project_root: ".",
-    operation: "generate",
-    ir_path: `lekalo/scenarios/${scenarioFile}`,
-    target: "node-typescript",
-    profile: "scenario-fixture",
-  };
-  const dry = nodeAdapterCall(root, profilePath, {
-    ...base, request_id: requestId(`node-dry-${scenarioFile}`), dry_run: true,
-  });
-  const apply = nodeAdapterCall(root, profilePath, {
-    ...base,
-    request_id: requestId(`node-apply-${scenarioFile}`),
-    dry_run: false,
-    plan_id: dry.evidence.plan_id,
-  });
-  assert.deepEqual(apply.writes, dry.writes, `node ${scenarioFile}: apply echo`);
-}
-
-function nodeGeneratedTestFiles(root) {
-  const home = join(root, ...NODE_SCENARIO_DIR.split("/"));
-  const found = [];
-  const walk = (current) => {
-    for (const entry of readdirSync(current)) {
-      const full = join(current, entry);
-      if (!full.includes(".")) {
-        walk(full);
-      } else if (entry.endsWith(".test.ts")) {
-        found.push(full.slice(home.length + 1).split("\\").join("/"));
-      }
-    }
-  };
-  walk(home);
-  return found.sort();
-}
-
-function runNodeSuite(root) {
-  const env = { ...process.env };
-  delete env.NODE_TEST_CONTEXT;
-  delete env.NODE_TEST_RUNNER;
-  const home = join(root, ...NODE_SCENARIO_DIR.split("/"));
-  return spawnSync(process.execPath, ["--test", ...nodeGeneratedTestFiles(root)], {
-    cwd: home, encoding: "utf8", timeout: 180_000, env,
-  });
 }
 
 // --- php-laravel backend ----------------------------------------------------
@@ -287,17 +179,6 @@ let mutationComparison = null;
 /** Lying-port mutations (one per backend): the emissions capture answers
  * empty, so every emitted-observation assertion fails for real while the
  * given/when steps stay healthy. */
-function lieNodePort(root) {
-  const portFile = join(root, "src", "testing", "port.mjs");
-  const original = readFileSync(portFile, "utf8");
-  const mutated = original.replace(
-    "emissions() {\n    return emissions.map((entry) => ({ ...entry }));\n  }",
-    "emissions() {\n    return [];\n  }",
-  );
-  assert.notEqual(mutated, original, "the node mutation applies");
-  writeFileSync(portFile, mutated);
-}
-
 function liePhpPort(root) {
   const portFile = join(root, "tests", "Support", "PlannerPort.php");
   const original = readFileSync(portFile, "utf8");
@@ -320,22 +201,23 @@ try {
     assert.equal(scenarioIds.length, GENERATED_TEST_COUNT);
     assert.ok(existsSync(join(phpRoot, "lekalo", "php-test-port.json")));
     assert.ok(existsSync(join(phpRoot, ".lekalo", "cache", "ir", "planner.json")));
-    const profilePath = materializeNodeProject(nodeRoot);
+    const profilePath = materializeNodeProject(nodeRoot, {
+      scenarioHome, irEvidence, revision: "issue-56-parity-0001",
+    });
     assert.ok(existsSync(join(nodeRoot, "lekalo", "test-port.json")));
     assert.ok(existsSync(join(nodeRoot, ".lekalo", "cache", "ir", "planner.json")));
     assert.ok(existsSync(profilePath));
   });
 
   step("each backend generates every scenario (dry-run then apply)", () => {
-    const profilePath = join(nodeRoot, "scenario.profile.json");
     for (const scenarioFile of scenarioIds) {
-      nodeGenerate(nodeRoot, profilePath, scenarioFile);
+      generateScenario(nodeRoot, scenarioFile, `node-dry-${scenarioFile}`, `node-apply-${scenarioFile}`);
       phpGenerate(phpRoot, scenarioFile);
     }
   });
 
   step("both generated suites execute under their real runners", () => {
-    const node = runNodeSuite(nodeRoot);
+    const node = runGeneratedTests(nodeRoot, scenarioIds);
     assert.equal(node.status, 0, `node suite failed:\n${`${node.stdout}${node.stderr}`.slice(0, 4000)}`);
     const phpRun = runTesto(phpRoot);
     assert.equal(phpRun.status, 0, `testo suite failed:\n${`${phpRun.stdout}${phpRun.stderr}`.slice(0, 4000)}`);
@@ -385,7 +267,7 @@ try {
   step("a shared lying-port mutation records the same fail row on both backends", () => {
     lieNodePort(nodeRoot);
     liePhpPort(phpRoot);
-    const node = runNodeSuite(nodeRoot);
+    const node = runGeneratedTests(nodeRoot, scenarioIds);
     assert.notEqual(node.status, 0, "the mutated node suite must fail");
     const phpRun = runTesto(phpRoot);
     assert.notEqual(phpRun.status, 0, "the mutated testo suite must fail");

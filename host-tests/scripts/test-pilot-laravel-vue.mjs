@@ -38,7 +38,7 @@ const legs = [
   {
     name: "observed-baseline",
     role: "the Node observed baseline is digest-pinned and still current",
-    script: "scripts/test-observed-baseline.mjs",
+    script: "tests/external/lekalo-typescript/scripts/test-observed-baseline.mjs",
     ajv: false,
   },
   {

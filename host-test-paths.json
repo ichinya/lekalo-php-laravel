@@ -14,7 +14,6 @@
   "scripts/test-adapter-manifest-golden.php",
   "scripts/test-docs-examples.mjs",
   "scripts/test-laravel-migration-contracts.php",
-  "scripts/test-observed-baseline.mjs",
   "scripts/test-php-laravel-adapter.php",
   "scripts/test-php-laravel-migrations.php",
   "scripts/test-php-laravel-native-gates.php",
