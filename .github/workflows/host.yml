@@ -23,9 +23,8 @@ jobs:
     steps:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@41b8b1ec1e3cd2655ac744dcaa1cfeeb75f915a2
         with:
-          host: 381cabdf6477e450671f10b9eda0ee0a5601db41
+          host: 3f8926b5846eb9443831c6adeafe4cc75a7e2da9
           node: 'true'
-          fixture-support: 'true'
       - uses: actions/checkout@v7
         with:
           repository: ichinya/lekalo-php
@@ -58,6 +57,8 @@ jobs:
           echo "LEKALO_TYPESCRIPT_ROOT=$(lekalo-external-tool lekalo-typescript)" >> "$GITHUB_ENV"
       - name: Set physical paths for fixtures and host binaries
         run: php -n .ci/lekalo-php/scripts/host-environment.php
+      - name: Validate tutorial commands without launching the pilot
+        run: php -n scripts/test-docs-examples.php --static
       - name: Verify the shipped manifest and reproduce its exact bytes
         run: |
           php -n scripts/test-adapter-manifest-golden.php
@@ -232,7 +233,7 @@ jobs:
         run: |
           set -euo pipefail
           delim=":"; if [ "$RUNNER_OS" = "Windows" ]; then delim=";"; fi
-          NODE_PATH="$NODE_PATH$delim$RUNNER_TEMP/lekalo-client-sdk-vue/node_modules" node scripts/test-docs-examples.mjs --lane planner
+          NODE_PATH="$NODE_PATH$delim$RUNNER_TEMP/lekalo-client-sdk-vue/node_modules" php scripts/test-docs-examples.php --lane planner
       - name: Run the adapter integration tests through Cargo
         run: |
           cargo test --locked -p lekalo-cli --test package_adoption
