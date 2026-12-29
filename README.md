@@ -270,21 +270,27 @@ php -n scripts/version-matrix.php
 Silicon используется сборка `common` PHP 8.3.37 с проверкой SHA-256.
 [Сборки StaticPHP](https://static-php.dev/en/guide/prebuilt-binaries.html)
 
-Помимо переносимых правил, пакет поставляет валидатор legacy-входов
-`lekalo/operations` и `lekalo/routes`, которые используются до генерации.
-Установите его командой `cargo install --locked --path crates/attachments`
-и укажите в конфигурации проекта оба сервиса. После этого выполните
-`lekalo runtime lock`.
+Проверка входов `lekalo/operations` и `lekalo/routes` до генерации выполняется
+[валидатором из lekalo-php](https://github.com/ichinya/lekalo-php/blob/main/services/lekalo-laravel-attachments.php).
+Скопируйте `services/lekalo-laravel-attachments.php` из этого пакета в каталог
+`tools/` проекта. Для обоих сервисов в `lekalo.yaml` укажите один файл.
 
 ```yaml
 services:
-  attachments/operations: {command: [lekalo-laravel-attachments]}
-  attachments/routes: {command: [lekalo-laravel-attachments]}
+  attachments/operations:
+    command:
+      - php
+      - tools/lekalo-laravel-attachments.php
+  attachments/routes:
+    command:
+      - php
+      - tools/lekalo-laravel-attachments.php
 ```
 
-Процесс получает текст attachment, канонический IR, проверенные привязки
-ошибок, транспорт и дайджесты. Возвращаемые findings сохраняют прежние коды.
-Для проверки валидатора используйте `cargo test --locked --manifest-path crates/attachments/Cargo.toml`.
+Выполните `lekalo runtime lock` и `lekalo runtime check`. Процесс получает текст
+входа, канонический IR, проверенные привязки ошибок, транспорт и дайджесты.
+Коды диагностик сохранены. Тесты валидатора запускаются в `lekalo-php` командой
+`php -n tests/services.php`.
 
 ## Legacy migration contract
 
