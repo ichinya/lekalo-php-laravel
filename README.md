@@ -195,8 +195,8 @@ cargo run --locked --manifest-path scripts/contracts/Cargo.toml --bin protocol-s
 ## Проверки Planner, Worklog и Task Links
 
 Из корня подготовленной Git-копии хоста с собранным CLI запустите проверки
-моделей и сценариев. Для Worklog нужен набор файлов `fixture-support` из
-SDK. Проверка нейтральности читает исходники генераторов как текст.
+моделей и сценариев. Для Worklog проверка нейтральности охватывает данные
+проекта, схемы, семь диагностик Worklog, проверки на Rust и два теста на PHP.
 
 ```sh
 cargo run --locked --manifest-path scripts/contracts/Cargo.toml --bin foundation-contract-gates -- planner-model-neutrality
@@ -219,8 +219,8 @@ LEKALO_TASKLINKS_NATIVE=1 LEKALO_TASKLINKS_NATIVE_DB="$(mktemp -d)/provisioned.s
 ### Worklog и Changelog
 
 Для проверок нужны CLI, закреплённые сервисы OpenSpec и HLV, PHP с
-расширением `mbstring` и файлы `fixture-support`. После подготовки хоста
-выполните команды из [инструкции Worklog](https://github.com/ichinya/lekalo/blob/07125552430cb9b6024a76a3731efa982a3e836c/docs/worklog-changelog.md#reproduction).
+расширением `mbstring` и тесты из `host-tests/tests/pilot/`. После подготовки хоста
+выполните команды из [инструкции Worklog](https://github.com/ichinya/lekalo/blob/594e3c52f30eb5f531a6a85d8a166f4df8a76337/docs/worklog-changelog.md#reproduction).
 Rust проверяет схемы и сверяет 17 сценариев с журналом PHP.
 Параметр `--case` фильтрует отчёт после проверки полного набора сценариев.
 

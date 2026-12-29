@@ -320,10 +320,9 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@daf457f27067db6de2c42ddac751154949c8a592
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/stage-host-tests@a8696de4a97ceadc71fc91133f07f40ca831cc86
         with:
-          host: 7deccd94815c941ec8dfe453c9e92dd12f6fe783
-          fixture-support: 'true'
+          host: 594e3c52f30eb5f531a6a85d8a166f4df8a76337
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         if: runner.environment == 'github-hosted'
