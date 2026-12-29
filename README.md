@@ -246,13 +246,19 @@ checkout. Пересекающиеся capability families двух providers о
 
 ## Запуск
 
-Пакет работает на всех актуальных версиях PHP (8.0–8.6; 8.6 — RC до
-GA) вместе с языковым адаптером; хост-интерпретатор не нужен.
+Для матрицы нужны PHP CLI 8.0+, Docker и актуальный checkout `lekalo-php`
+по соседству. Для другого расположения укажите `LEKALO_PHP_SRC` с путём к
+его каталогу `src`. Общий запускатель находится в `lekalo-php/scripts/lib`.
+В контейнер монтируются только два пакета, оба в режиме чтения.
 
 ```sh
-php -n tests/laravel.php          # 42 проверки; резолвит ../lekalo-php/src или LEKALO_PHP_SRC
-scripts/version-matrix.sh         # сюита на php 8.0…8.6 через docker
+php -n tests/laravel.php
+php -n scripts/version-matrix.php
 ```
+
+Матрица проверяет PHP 8.0–8.6. Если локально нет `php:8.6-cli`, выбирается
+`php:8.6-rc`. Для явного выбора Docker задайте `LEKALO_DOCKER` с путём
+к программе или значением `sudo docker`.
 
 Общий план отделения — [ichinya/lekalo#241](https://github.com/ichinya/lekalo/issues/241); зависимость на совместимую версию lekalo-php — [ichinya/lekalo#239](https://github.com/ichinya/lekalo/issues/239).
 
